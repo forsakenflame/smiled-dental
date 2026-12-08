@@ -1154,7 +1154,7 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
   body { font-size: 16px; }
   .header__cta { display: none; }
   .hero { min-height: auto; padding-top: calc(var(--header-h) + 8px); }
-  .hero__inner { grid-template-columns: 1fr; gap: 4px; }
+  .hero__inner { grid-template-columns: 1fr; gap: clamp(20px, 7vw, 32px); }
   .hero__art { order: -1; }
   .tooth { width: min(64vw, 280px); }
   .hero__title { font-size: clamp(2.15rem, 9.6vw, 2.8rem); max-width: 14ch; }

@@ -108,7 +108,7 @@
     }, 280);
   }));
   window.addEventListener('resize', movePill);
-  if (document.fonts) document.fonts.ready.then(movePill);
+  if (document.fonts) document.fonts.ready.then(() => { movePill(); lockPricesHeight(); moveTabClip(false); });
 
   /* ---------- Шапка: тень при прокрутке, прячется при прокрутке вниз ---------- */
   const header = $('#header');
@@ -264,7 +264,7 @@
       try { cached = localStorage.getItem('smiled:' + key); } catch (e) {}
       if (text === cached || !load(key, text)) return;
       try { localStorage.setItem('smiled:' + key, text); } catch (e) {}
-      if (key === 'services') { renderTabs(); renderPrices(false); renderSelect(); }
+      if (key === 'services') { renderTabs(); renderPrices(false); lockPricesHeight(); renderSelect(); }
       if (key === 'doctors') renderDoctors(false);
       if (key === 'promos') renderPromo();
     }).catch(() => { /* нет сети или таблица недоступна — остаёмся на текущих данных */ });
@@ -280,56 +280,114 @@
   const fmt = (n) => n.toLocaleString('ru-RU').replace(/ |\s/g, ' ') + ' ₸';
   const arrow = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
+  /* Вкладки: под кнопками лежит копия с тёмным оформлением, которую «вырезает»
+     clip-path по месту активной вкладки. При переключении вырез плавно
+     переезжает — тёмная плашка скользит, а текст в ней сам меняет цвет. */
   const renderTabs = () => {
     const list = cats();
     if (!list.includes(activeCat)) activeCat = list[0] || null;
-    tabsEl.innerHTML = list.map((c) => `<button class="tab" type="button" role="tab" data-cat="${esc(c)}" aria-selected="${c === activeCat}" tabindex="${c === activeCat ? 0 : -1}">${esc(catLabel(c))}</button>`).join('');
+    const btns = list.map((c) => `<button class="tab" type="button" role="tab" data-cat="${esc(c)}" aria-selected="${c === activeCat}" tabindex="${c === activeCat ? 0 : -1}">${esc(catLabel(c))}</button>`).join('');
+    const copies = list.map((c) => `<span class="tab tab--on">${esc(catLabel(c))}</span>`).join('');
+    tabsEl.innerHTML = `<div class="tabs__inner">${btns}<div class="tabs__clip" aria-hidden="true">${copies}</div></div>`;
+    moveTabClip(false);
   };
+  const moveTabClip = (animate = true) => {
+    const inner = tabsEl.querySelector('.tabs__inner');
+    const clip = tabsEl.querySelector('.tabs__clip');
+    const btn = tabsEl.querySelector(`.tab[data-cat="${CSS.escape(activeCat || '')}"]`);
+    if (!inner || !clip || !btn) return;
+    const l = btn.offsetLeft;
+    const r = inner.offsetWidth - (btn.offsetLeft + btn.offsetWidth);
+    if (!animate || reduceMotion) clip.style.transition = 'none';
+    clip.style.clipPath = `inset(0 ${r}px 0 ${l}px round 999px)`;
+    if (!animate || reduceMotion) { void clip.offsetWidth; clip.style.transition = ''; }
+  };
+
+  const priceRows = (items) => items.map((s, i) => {
+    const inst = CFG.installment || {};
+    const monthly = inst.months > 0 && s.price >= (inst.minPrice || 0) ? Math.ceil(s.price / inst.months / 100) * 100 : 0;
+    const val = s.price === 0
+      ? `<span class="price__val is-free">${esc(d().free)}</span>`
+      : `<span class="price__sum"><span class="price__val"><small>${esc(d().from)}</small>${fmt(s.price)}</span>${monthly ? `<span class="price__month">${esc(d().perMonth(fmt(monthly)))}</span>` : ''}</span>`;
+    return `<button class="price" type="button" data-id="${s.id}" style="--i:${i}" aria-label="${esc(s[lang])} — ${esc(d().book)}">
+      <span class="price__name">${esc(s[lang])}</span>${val}<span class="price__go">${arrow}</span></button>`;
+  }).join('');
 
   const renderPrices = (animate = true) => {
     const items = data.services.filter((s) => s.cat === activeCat);
-    if (!items.length) { pricesEl.innerHTML = `<p class="prices__empty">${esc(d().empty)}</p>`; pricesNote.hidden = true; return; }
-    pricesEl.innerHTML = items.map((s, i) => {
-      const inst = CFG.installment || {};
-      const monthly = inst.months > 0 && s.price >= (inst.minPrice || 0) ? Math.ceil(s.price / inst.months / 100) * 100 : 0;
-      const val = s.price === 0
-        ? `<span class="price__val is-free">${esc(d().free)}</span>`
-        : `<span class="price__sum"><span class="price__val"><small>${esc(d().from)}</small>${fmt(s.price)}</span>${monthly ? `<span class="price__month">${esc(d().perMonth(fmt(monthly)))}</span>` : ''}</span>`;
-      return `<button class="price" type="button" data-id="${s.id}" style="--i:${animate ? i : 0}" aria-label="${esc(s[lang])} — ${esc(d().book)}">
-        <span class="price__name">${esc(s[lang])}</span>${val}<span class="price__go">${arrow}</span></button>`;
-    }).join('');
+    pricesEl.classList.toggle('no-anim', !animate);
+    pricesEl.innerHTML = items.length ? priceRows(items) : `<p class="prices__empty">${esc(d().empty)}</p>`;
+    // пояснение про рассрочку всегда занимает своё место, только гаснет — чтобы ниже ничего не прыгало
     const inst = CFG.installment || {};
     const hasInst = inst.months > 0 && items.some((s) => s.price >= (inst.minPrice || 0) && s.price > 0);
-    pricesNote.hidden = !hasInst;
-    if (hasInst) pricesNote.textContent = d().installNote(inst.months);
-    if (!animate) pricesEl.querySelectorAll('.price').forEach((p) => { p.style.animation = 'none'; p.style.opacity = 1; p.style.transform = 'none'; });
+    pricesNote.hidden = !(inst.months > 0);
+    pricesNote.textContent = inst.months > 0 ? d().installNote(inst.months) : '';
+    pricesNote.classList.toggle('is-off', !hasInst);
   };
 
+  /* Карточка цен держит высоту самой длинной вкладки — при переключении
+     страница ниже не дёргается. Пересчитываем при смене языка и размера окна. */
+  const lockPricesHeight = () => {
+    const probe = pricesEl.cloneNode(false);
+    probe.removeAttribute('id');
+    Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', left: '-9999px', width: pricesEl.offsetWidth + 'px', minHeight: '0' });
+    pricesEl.parentNode.appendChild(probe);
+    let max = 0;
+    cats().forEach((c) => {
+      probe.innerHTML = priceRows(data.services.filter((s) => s.cat === c));
+      max = Math.max(max, probe.offsetHeight);
+    });
+    probe.remove();
+    pricesEl.style.minHeight = max ? max + 'px' : '';
+  };
+  let lockTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(lockTimer);
+    lockTimer = setTimeout(() => { lockPricesHeight(); moveTabClip(false); }, 150);
+  });
+
+  let switching = null;
   const switchCat = (cat) => {
     if (cat === activeCat) return;
+    const list = cats();
+    const dir = list.indexOf(cat) > list.indexOf(activeCat) ? 1 : -1; // вправо или влево
     activeCat = cat;
-    tabsEl.querySelectorAll('.tab').forEach((t) => {
+    tabsEl.querySelectorAll('button.tab').forEach((t) => {
       const on = t.dataset.cat === cat;
       t.setAttribute('aria-selected', String(on));
       t.tabIndex = on ? 0 : -1;
     });
+    moveTabClip(true);
     if (reduceMotion) { renderPrices(false); return; }
-    pricesEl.classList.add('is-switching');
-    setTimeout(() => { renderPrices(true); pricesEl.classList.remove('is-switching'); }, 180);
+    // старые строки уезжают в сторону и гаснут, новые приходят с другой стороны
+    pricesEl.style.setProperty('--dir', dir);
+    pricesEl.classList.add('is-leaving');
+    clearTimeout(switching);
+    switching = setTimeout(() => {
+      pricesEl.classList.remove('is-leaving');
+      pricesEl.classList.add('is-entering');
+      renderPrices(true);
+    }, 190);
+  };
+  // вкладка прокручивается в центр ленты сама — без рывка всей страницы
+  const centerTab = (t) => {
+    const left = t.offsetLeft - (tabsEl.clientWidth - t.offsetWidth) / 2;
+    tabsEl.scrollTo({ left: Math.max(0, left), behavior: reduceMotion ? 'auto' : 'smooth' });
   };
   tabsEl.addEventListener('click', (e) => {
-    const t = e.target.closest('.tab');
+    const t = e.target.closest('button.tab');
     if (!t) return;
     switchCat(t.dataset.cat);
-    t.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
+    centerTab(t);
   });
   tabsEl.addEventListener('keydown', (e) => {
     if (!['ArrowRight', 'ArrowLeft'].includes(e.key)) return;
-    const tabs = [...tabsEl.querySelectorAll('.tab')];
+    const tabs = [...tabsEl.querySelectorAll('button.tab')];
     const i = tabs.findIndex((t) => t.dataset.cat === activeCat);
     const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
     switchCat(next.dataset.cat);
-    next.focus();
+    next.focus({ preventScroll: true });
+    centerTab(next);
   });
   // нажали на услугу — она подставляется в форму записи
   pricesEl.addEventListener('click', (e) => {
@@ -391,6 +449,7 @@
   function renderAll(first) {
     renderTabs();
     renderPrices(!first ? false : true);
+    lockPricesHeight();
     renderDoctors(first);
     renderPromo();
     renderSelect();

@@ -545,6 +545,19 @@ input, select, textarea { caret-color: var(--accent); }
   margin-bottom: 20px;
 }
 .tabs::-webkit-scrollbar { display: none; }
+.tabs__inner { position: relative; display: flex; gap: 8px; width: max-content; }
+.tabs__clip {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+  background: var(--ink);
+  border-radius: 999px;
+  clip-path: inset(0 100% 0 0 round 999px);
+  transition: clip-path 0.5s var(--ease);
+}
+.tabs__clip .tab--on { display: inline-flex; align-items: center; background: transparent; color: #fff; }
 .tab {
   flex: none;
   min-height: 44px;
@@ -556,10 +569,9 @@ input, select, textarea { caret-color: var(--accent); }
   background: color-mix(in srgb, var(--ink) 5%, transparent);
   transition: background-color 0.18s var(--ease), color 0.18s var(--ease), transform 0.16s var(--ease);
 }
-.tab[aria-selected='true'] { background: var(--ink); color: #fff; }
 .tab:active { transform: scale(0.97); }
 @media (hover: hover) {
-  .tab:not([aria-selected='true']):hover { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
+  .tab:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
 }
 
 .prices {
@@ -568,9 +580,7 @@ input, select, textarea { caret-color: var(--accent); }
   box-shadow: var(--shadow);
   padding: 8px clamp(8px, 1.4vw, 16px);
   min-height: 180px;
-  transition: opacity 0.22s var(--ease);
 }
-.prices.is-switching { opacity: 0; }
 .price {
   width: 100%;
   display: grid;
@@ -582,9 +592,7 @@ input, select, textarea { caret-color: var(--accent); }
   text-align: left;
   border-radius: var(--r-sm);
   position: relative;
-  opacity: 0;
-  transform: translateY(8px);
-  animation: rowIn 0.55s var(--ease) forwards;
+  animation: rowIn 0.6s var(--ease) both;
   animation-delay: calc(var(--i, 0) * 45ms);
   transition: background-color 0.16s var(--ease);
 }
@@ -622,10 +630,25 @@ input, select, textarea { caret-color: var(--accent); }
   .price:hover { background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
   .price:hover .price__go { transform: translateX(3px); background: var(--accent); color: #fff; }
 }
-@keyframes rowIn { to { opacity: 1; transform: none; } }
+@keyframes rowIn {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes rowSide {
+  from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 22px)); }
+}
+.prices.is-entering .price { animation-name: rowSide; animation-duration: 0.55s; animation-delay: calc(var(--i, 0) * 40ms); }
+.prices.is-leaving .price {
+  animation: none;
+  opacity: 0;
+  transform: translateX(calc(var(--dir, 1) * -16px));
+  transition: opacity 0.18s ease-out, transform 0.22s ease-out;
+}
+.prices.no-anim .price { animation: none; }
 
 .price__sum { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .price__month { font-size: 13px; font-weight: 500; color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.prices__note { transition: opacity 0.35s var(--ease); }
+.prices__note.is-off { opacity: 0; }
 .prices__note { margin-top: 12px; padding-inline: clamp(12px, 2vw, 24px); font-size: 13px; color: var(--ink-soft); }
 .prices__empty { padding: 40px 20px; text-align: center; color: var(--ink-soft); }
 
@@ -1258,6 +1281,7 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
   .reveal,
   .hero__text > *,
   .tooth { transform: none; }
-  .price { transform: none; animation-duration: 0.3s; }
+  .price { animation: none !important; }
+  .tabs__clip { transition: none; }
   .header { transition: background-color 0.3s; }
 }

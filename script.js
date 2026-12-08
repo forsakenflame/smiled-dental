@@ -273,6 +273,7 @@
   /* ---------- Услуги и цены ---------- */
   const tabsEl = $('#tabs');
   const pricesEl = $('#prices');
+  const pricesNote = $('#pricesNote');
   let activeCat = null;
   const cats = () => [...new Set(data.services.map((s) => s.cat))];
   const catLabel = (c) => d().cats[c] || c.charAt(0).toUpperCase() + c.slice(1);
@@ -287,14 +288,20 @@
 
   const renderPrices = (animate = true) => {
     const items = data.services.filter((s) => s.cat === activeCat);
-    if (!items.length) { pricesEl.innerHTML = `<p class="prices__empty">${esc(d().empty)}</p>`; return; }
+    if (!items.length) { pricesEl.innerHTML = `<p class="prices__empty">${esc(d().empty)}</p>`; pricesNote.hidden = true; return; }
     pricesEl.innerHTML = items.map((s, i) => {
+      const inst = CFG.installment || {};
+      const monthly = inst.months > 0 && s.price >= (inst.minPrice || 0) ? Math.ceil(s.price / inst.months / 100) * 100 : 0;
       const val = s.price === 0
         ? `<span class="price__val is-free">${esc(d().free)}</span>`
-        : `<span class="price__val"><small>${esc(d().from)}</small>${fmt(s.price)}</span>`;
+        : `<span class="price__sum"><span class="price__val"><small>${esc(d().from)}</small>${fmt(s.price)}</span>${monthly ? `<span class="price__month">${esc(d().perMonth(fmt(monthly)))}</span>` : ''}</span>`;
       return `<button class="price" type="button" data-id="${s.id}" style="--i:${animate ? i : 0}" aria-label="${esc(s[lang])} — ${esc(d().book)}">
         <span class="price__name">${esc(s[lang])}</span>${val}<span class="price__go">${arrow}</span></button>`;
     }).join('');
+    const inst = CFG.installment || {};
+    const hasInst = inst.months > 0 && items.some((s) => s.price >= (inst.minPrice || 0) && s.price > 0);
+    pricesNote.hidden = !hasInst;
+    if (hasInst) pricesNote.textContent = d().installNote(inst.months);
     if (!animate) pricesEl.querySelectorAll('.price').forEach((p) => { p.style.animation = 'none'; p.style.opacity = 1; p.style.transform = 'none'; });
   };
 
@@ -387,6 +394,7 @@
     renderDoctors(first);
     renderPromo();
     renderSelect();
+    updateWa();
   }
 
   /* ---------- Вопросы (аккордеон) ---------- */
@@ -465,6 +473,178 @@
     nameInput.focus({ preventScroll: true });
   });
 
+
+  /* =========================================================
+     КНОПКА ЗАПИСИ ВНИЗУ ЭКРАНА (телефон)
+     Появляется после первого экрана, прячется у формы записи и в подвале,
+     чтобы не закрывать их.
+     ========================================================= */
+  const mbar = $('#mbar');
+  const mbarWa = $('#mbarWa');
+  function updateWa() {
+    const num = String(CFG.whatsapp || '').replace(/\D/g, '');
+    mbarWa.href = `https://wa.me/${num}?text=${encodeURIComponent(d().wa.hello)}`;
+  }
+  const nearEnd = new Set();
+  const updateMbar = () => {
+    const heroEnd = $('.hero').offsetHeight * 0.6;
+    const show = window.innerWidth <= 700 && window.scrollY > heroEnd && !nearEnd.size && !body.classList.contains('menu-open');
+    mbar.classList.toggle('is-shown', show);
+    body.classList.toggle('mbar-on', show);
+  };
+  new IntersectionObserver((entries) => {
+    entries.forEach((e) => (e.isIntersecting ? nearEnd.add(e.target) : nearEnd.delete(e.target)));
+    updateMbar();
+  }, { rootMargin: '0px 0px -15% 0px' }).observe($('#booking'));
+  window.addEventListener('scroll', updateMbar, { passive: true });
+  window.addEventListener('resize', updateMbar);
+  new MutationObserver(updateMbar).observe(body, { attributes: true, attributeFilter: ['class'] });
+
+  /* =========================================================
+     ДЕМО-РЕЖИМ: подстройка под клинику на встрече
+     Включается адресом с ?demo (один раз — дальше запоминается).
+     Настройки хранятся только в этом браузере, другим не видны.
+     Тексты панели — только по-русски: она для разработчика, не для пациентов.
+     ========================================================= */
+  const DEMO_KEY = 'smiled:demo';
+  const THEMES = {
+    mint: { label: 'Мятный', bg: '#f6faf9', accent: '#0b7a6a' },
+    premium: { label: 'Премиум', bg: '#f4efe8', accent: '#7a5c30' },
+    warm: { label: 'Тёплый', bg: '#fbf5ef', accent: '#b0502f' }
+  };
+  const SWATCHES = ['#0b7a6a', '#1f5fbf', '#0e7490', '#6d4bc4', '#c2453a', '#7a5c30', '#2f3b45'];
+  let demo = { on: false, theme: 'mint', color: '', name: '' };
+  try { Object.assign(demo, JSON.parse(localStorage.getItem(DEMO_KEY) || '{}')); } catch (e) {}
+  if (/[?&]demo\b/.test(location.search)) demo.on = true;
+  const saveDemo = () => { try { localStorage.setItem(DEMO_KEY, JSON.stringify(demo)); } catch (e) {} };
+
+  // цвет → проверяем, что белый текст на кнопке читается (контраст ≥ 4.5), иначе затемняем
+  const hexToRgb = (h) => { h = h.replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); };
+  const rgbToHex = (c) => '#' + c.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('');
+  const lum = (c) => { const v = c.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  const readable = (hex) => {
+    let c = hexToRgb(hex);
+    for (let i = 0; i < 20 && 1.05 / (lum(c) + 0.05) < 4.5; i++) c = c.map((x) => x * 0.92);
+    return rgbToHex(c);
+  };
+
+  const brandEls = [...document.querySelectorAll('[data-brand]')];
+  const brandHTML = brandEls.map((el) => el.innerHTML);
+  const baseTitle = document.title;
+  const favicon = document.querySelector('link[rel="icon"]');
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  let serifLoaded = false;
+
+  const applyDemo = () => {
+    // стиль
+    if (demo.theme && demo.theme !== 'mint') root.dataset.theme = demo.theme; else delete root.dataset.theme;
+    if (demo.theme === 'premium' && !serifLoaded) {
+      serifLoaded = true;
+      document.head.appendChild(Object.assign(document.createElement('link'), {
+        rel: 'stylesheet',
+        href: 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap'
+      }));
+    }
+    // цвет
+    const accent = demo.color ? readable(demo.color) : (THEMES[demo.theme] || THEMES.mint).accent;
+    if (demo.color) root.style.setProperty('--accent', accent); else root.style.removeProperty('--accent');
+    themeMeta.content = (THEMES[demo.theme] || THEMES.mint).bg;
+    // название
+    const name = demo.name.trim();
+    brandEls.forEach((el, i) => { if (name) el.textContent = name; else el.innerHTML = brandHTML[i]; });
+    document.querySelectorAll('[data-brand-plain]').forEach((el) => { el.textContent = name || 'SmilED'; });
+    document.querySelectorAll('[data-brand-label]').forEach((el) => el.setAttribute('aria-label', name || 'SmilED'));
+    document.querySelectorAll('.logo').forEach((el) => el.classList.toggle('logo--custom', !!name));
+    document.querySelectorAll('.logo__letter').forEach((el) => { el.textContent = name ? name.charAt(0).toUpperCase() : ''; });
+    document.title = name ? `${name} — стоматология, Астана` : baseTitle;
+    // иконка во вкладке — того же цвета и с той же буквой
+    const inner = name
+      ? `<text x="32" y="44" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="34" fill="#fff">${esc(name.charAt(0).toUpperCase())}</text>`
+      : '<path d="M17 19H47M17 19V27M32 19V27M47 19V27" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M17 34H47A15 15 0 0 1 17 34Z" fill="#fff"/>';
+    favicon.href = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="${accent}"/>${inner}</svg>`);
+    if (panel) syncPanel();
+  };
+
+  let panel = null;
+  let fab = null;
+  const syncPanel = () => {
+    panel.querySelector('#demoName').value = demo.name;
+    panel.querySelectorAll('[data-theme-btn]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeBtn === demo.theme)));
+    const cur = (demo.color || '').toLowerCase();
+    panel.querySelectorAll('[data-color]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.color === cur)));
+    panel.querySelector('[data-color-reset]').setAttribute('aria-pressed', String(!cur));
+    panel.querySelector('#demoPicker').value = cur || (THEMES[demo.theme] || THEMES.mint).accent;
+  };
+  const togglePanel = (open) => {
+    const isOpen = open ?? !panel.classList.contains('is-open');
+    panel.classList.toggle('is-open', isOpen);
+    fab.setAttribute('aria-expanded', String(isOpen));
+    if (isOpen) setTimeout(() => panel.querySelector('#demoName').focus({ preventScroll: true }), 50);
+  };
+
+  const buildPanel = () => {
+    fab = document.createElement('button');
+    fab.className = 'demo-fab';
+    fab.type = 'button';
+    fab.setAttribute('aria-label', 'Настроить демо под клинику');
+    fab.setAttribute('aria-expanded', 'false');
+    fab.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20c1 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7H16a6 6 0 0 0 6-6c0-4.4-4.5-8.4-10-8.4Z"/></svg>';
+    panel = document.createElement('div');
+    panel.className = 'demo';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', 'Демо-настройки');
+    panel.innerHTML = `
+      <div class="demo__head"><b>Сайт под клинику</b><button type="button" class="demo__close" aria-label="Закрыть">×</button></div>
+      <label class="demo__label" for="demoName">Название клиники</label>
+      <input class="demo__input" id="demoName" type="text" maxlength="22" placeholder="SmilED" autocomplete="off" />
+      <p class="demo__label">Стиль</p>
+      <div class="demo__row">${Object.entries(THEMES).map(([k, t]) => `<button type="button" class="demo__theme" data-theme-btn="${k}"><i style="background:${t.bg};box-shadow:inset 0 0 0 8px ${t.bg}, inset 0 0 0 20px ${t.accent}"></i>${t.label}</button>`).join('')}</div>
+      <p class="demo__label">Цвет</p>
+      <div class="demo__row demo__row--colors">
+        <button type="button" class="demo__auto" data-color-reset title="Цвет стиля">Авто</button>
+        ${SWATCHES.map((c) => `<button type="button" class="demo__sw" data-color="${c}" style="--c:${c}" aria-label="Цвет ${c}"></button>`).join('')}
+        <label class="demo__pick" title="Свой цвет"><input type="color" id="demoPicker" aria-label="Свой цвет" /><span>+</span></label>
+      </div>
+      <div class="demo__foot">
+        <button type="button" class="demo__link" data-reset>Сбросить</button>
+        <button type="button" class="demo__link" data-exit>Выйти из демо</button>
+      </div>
+      <p class="demo__hint">Видно только на этом устройстве. Открыть/закрыть: Shift + D.</p>`;
+    document.body.append(fab, panel);
+
+    fab.addEventListener('click', () => togglePanel());
+    panel.querySelector('.demo__close').addEventListener('click', () => togglePanel(false));
+    panel.querySelector('#demoName').addEventListener('input', (e) => { demo.name = e.target.value; saveDemo(); applyDemo(); });
+    panel.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-theme-btn]');
+      const c = e.target.closest('[data-color]');
+      if (t) { demo.theme = t.dataset.themeBtn; demo.color = ''; }
+      else if (c) demo.color = c.dataset.color;
+      else if (e.target.closest('[data-color-reset]')) demo.color = '';
+      else if (e.target.closest('[data-reset]')) demo = { on: true, theme: 'mint', color: '', name: '' };
+      else if (e.target.closest('[data-exit]')) {
+        demo = { on: false, theme: 'mint', color: '', name: '' };
+        saveDemo(); applyDemo(); panel.remove(); fab.remove(); panel = null; fab = null;
+        history.replaceState(null, '', location.pathname);
+        return;
+      } else return;
+      saveDemo(); applyDemo();
+    });
+    panel.querySelector('#demoPicker').addEventListener('input', (e) => { demo.color = e.target.value; saveDemo(); applyDemo(); });
+    syncPanel();
+  };
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && panel && panel.classList.contains('is-open')) togglePanel(false);
+    if (e.shiftKey && (e.key === 'D' || e.key === 'В') && !/input|textarea|select/i.test(e.target.tagName)) {
+      if (!demo.on) { demo.on = true; saveDemo(); }
+      if (!panel) buildPanel();
+      togglePanel();
+    }
+  });
+  if (demo.on) { saveDemo(); buildPanel(); }
+  applyDemo();
+
   /* ---------- Год в подвале ---------- */
   $('#year').textContent = new Date().getFullYear();
 
@@ -476,5 +656,6 @@
   renderAll(true);      // с анимацией появления
   observeReveal();
   onScroll();
+  updateMbar();
   requestAnimationFrame(() => requestAnimationFrame(() => body.classList.add('is-ready')));
 })();

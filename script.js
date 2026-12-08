@@ -53,8 +53,11 @@
     scrollToId(id, fromMenu ? 320 : 0);
   });
 
-  /* ---------- Язык (KZ по умолчанию, выбор запоминается) ---------- */
-  let lang = 'kk';
+  /* ---------- Язык ----------
+     По умолчанию — русский: пациенту важно вылечить зубы, а русский понимает
+     большинство. Кнопка KZ стоит первой из уважения к государственному языку.
+     Если человек сам выбрал язык кнопкой — запоминаем его выбор. */
+  let lang = 'ru';
   try { const saved = localStorage.getItem('lang'); if (saved === 'kk' || saved === 'ru') lang = saved; } catch (e) {}
   const d = () => DYN[lang];
 
@@ -466,7 +469,10 @@
   $('#year').textContent = new Date().getFullYear();
 
   /* ---------- Старт ---------- */
-  applyLang();          // переводы + первая отрисовка данных
+  // переключатель языка встаёт на место сразу, без проезда при загрузке
+  if (langPill) langPill.style.transition = 'none';
+  applyLang();
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (langPill) langPill.style.transition = ''; }));          // переводы + первая отрисовка данных
   renderAll(true);      // с анимацией появления
   observeReveal();
   onScroll();

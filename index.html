@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SmilED — стоматология · тіс емдеу, Астана</title>
+  <meta name="description" content="SmilED — Астанадағы стоматология: ауыртпай емдеу, алдын ала белгілі бағалар, Kaspi бөліп төлеу. Стоматология в Астане: лечение без боли и честные цены. Концепт-жоба / концепт-проект." />
+  <meta name="theme-color" content="#f6faf9" />
+  <!-- Концепт с вымышленной клиникой: не показываем его в поиске Google -->
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="canonical" href="https://forsakenflame.github.io/smiled-dental/" />
+
+  <!-- Превью ссылки в WhatsApp, Telegram и соцсетях -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="kk_KZ" />
+  <meta property="og:locale:alternate" content="ru_RU" />
+  <meta property="og:site_name" content="SmilED" />
+  <meta property="og:title" content="SmilED — стоматология, Астана" />
+  <meta property="og:description" content="Тістерді ауыртпай емдеу, бағалар алдын ала белгілі. Лечение зубов без боли, цены известны заранее." />
+  <meta property="og:url" content="https://forsakenflame.github.io/smiled-dental/" />
+  <meta property="og:image" content="https://forsakenflame.github.io/smiled-dental/img/og.jpg?v=1" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="SmilED — стоматология, Астана" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=1" />
+</head>
+<body>
+  <a class="skip" href="#services" data-i18n="skip">К услугам</a>
+
+  <!-- ============ Шапка ============ -->
+  <header class="header" id="header">
+    <div class="container header__inner">
+      <a href="#top" class="logo" aria-label="SmilED">
+        <svg class="logo__mark" viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="18" />
+          <path class="logo__e" d="M17 19 H47 M17 19 V27 M32 19 V27 M47 19 V27" />
+          <path class="logo__d" d="M17 34 H47 A15 15 0 0 1 17 34 Z" />
+        </svg>
+        <span class="logo__word">Smil<b>ED</b></span>
+      </a>
+
+      <nav class="nav" id="nav" aria-label="Меню" data-i18n-aria="aria.nav">
+        <a href="#services" class="nav__link" data-i18n="nav.services">Услуги и цены</a>
+        <a href="#doctors" class="nav__link" data-i18n="nav.doctors">Врачи</a>
+        <a href="#visit" class="nav__link" data-i18n="nav.visit">Первый визит</a>
+        <a href="#faq" class="nav__link" data-i18n="nav.faq">Вопросы</a>
+        <a href="#booking" class="nav__link" data-i18n="nav.contacts">Контакты</a>
+        <a href="#booking" class="btn btn--primary nav__cta" data-i18n="cta">Записаться</a>
+      </nav>
+
+      <div class="header__right">
+        <div class="lang" role="group" aria-label="Язык / Тіл">
+          <span class="lang__pill" aria-hidden="true"></span>
+          <button class="lang__btn" data-lang="kk" type="button" aria-pressed="true">KZ</button>
+          <button class="lang__btn" data-lang="ru" type="button" aria-pressed="false">RU</button>
+        </div>
+        <a href="#booking" class="btn btn--primary header__cta" data-i18n="cta">Записаться</a>
+        <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="Открыть меню">
+          <span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ============ Первый экран ============ -->
+    <section class="hero">
+      <div class="container hero__inner">
+        <div class="hero__text">
+          <h1 class="hero__title" data-i18n="hero.title">Здоровые зубы <em>без страха</em> и&nbsp;боли</h1>
+          <p class="hero__lead" data-i18n="hero.lead">Лечим бережно и объясняем каждый шаг. Цена известна до начала лечения.</p>
+          <div class="hero__actions">
+            <a href="#booking" class="btn btn--primary btn--lg" data-i18n="cta">Записаться</a>
+            <a href="#services" class="btn btn--ghost btn--lg" data-i18n="hero.prices">Цены</a>
+          </div>
+          <ul class="hero__chips">
+            <li data-i18n="hero.c1">Рассрочка Kaspi</li>
+            <li data-i18n="hero.c2">Ежедневно 9:00–21:00</li>
+          </ul>
+        </div>
+
+        <!-- Анимированный зуб -->
+        <div class="hero__art" aria-hidden="true">
+          <div class="tooth">
+            <span class="tooth__aura"></span>
+            <span class="tooth__ring"></span>
+            <svg class="tooth__svg" viewBox="0 0 200 220">
+              <defs>
+                <linearGradient id="tFill" x1="0.2" y1="0" x2="0.8" y2="1">
+                  <stop offset="0" stop-color="#ffffff" />
+                  <stop offset="0.55" stop-color="#f4faf8" />
+                  <stop offset="1" stop-color="#dcebe7" />
+                </linearGradient>
+                <linearGradient id="tShine" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#fff" stop-opacity="0" />
+                  <stop offset="0.5" stop-color="#fff" stop-opacity="0.95" />
+                  <stop offset="1" stop-color="#fff" stop-opacity="0" />
+                </linearGradient>
+                <clipPath id="tClip">
+                  <path d="M100 24C82 11 52 9 38 27 22 47 26 81 34 105c6 18 10 36 12 58 2 24 6 44 18 44s16-18 20-36c4-16 8-26 16-26s12 10 16 26c4 18 8 36 20 36s16-20 18-44c2-22 6-40 12-58 8-24 12-58-4-78-14-18-44-16-62-3Z" />
+                </clipPath>
+              </defs>
+              <path class="tooth__body" d="M100 24C82 11 52 9 38 27 22 47 26 81 34 105c6 18 10 36 12 58 2 24 6 44 18 44s16-18 20-36c4-16 8-26 16-26s12 10 16 26c4 18 8 36 20 36s16-20 18-44c2-22 6-40 12-58 8-24 12-58-4-78-14-18-44-16-62-3Z" fill="url(#tFill)" />
+              <g clip-path="url(#tClip)">
+                <!-- мягкий блик слева сверху -->
+                <path d="M56 34c-14 6-18 26-14 48" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity="0.9" />
+                <!-- пробегающий отблеск -->
+                <g transform="rotate(18 100 110)"><rect class="tooth__shine" x="-70" y="-20" width="46" height="260" fill="url(#tShine)" /></g>
+              </g>
+              <path class="tooth__edge" d="M100 24C82 11 52 9 38 27 22 47 26 81 34 105c6 18 10 36 12 58 2 24 6 44 18 44s16-18 20-36c4-16 8-26 16-26s12 10 16 26c4 18 8 36 20 36s16-20 18-44c2-22 6-40 12-58 8-24 12-58-4-78-14-18-44-16-62-3Z" />
+            </svg>
+            <span class="tooth__shadow"></span>
+            <svg class="spark spark--1" viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12Z" /></svg>
+            <svg class="spark spark--2" viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12Z" /></svg>
+            <svg class="spark spark--3" viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12Z" /></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Почему мы ============ -->
+    <section class="why" aria-label="Почему SmilED" data-i18n-aria="why.aria">
+      <div class="container">
+        <ul class="why__list">
+          <li class="why__item reveal">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-9.3-9A5.4 5.4 0 0 1 12 6a5.4 5.4 0 0 1 9.3 6c-2.3 4.6-9.3 9-9.3 9Z" /></svg>
+            <h3 data-i18n="why.1t">Без боли</h3>
+            <p data-i18n="why.1p">Современная анестезия и спокойный темп.</p>
+          </li>
+          <li class="why__item reveal">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7h6M9 11h6M9 15h3" /><rect x="4" y="3" width="16" height="18" rx="3" /></svg>
+            <h3 data-i18n="why.2t">Честная смета</h3>
+            <p data-i18n="why.2p">План лечения и цена — до начала работы.</p>
+          </li>
+          <li class="why__item reveal">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6l-7-3Z" /><path d="m9 12 2 2 4-4" /></svg>
+            <h3 data-i18n="why.3t">Гарантия</h3>
+            <p data-i18n="why.3p">На пломбы, коронки и импланты.</p>
+          </li>
+          <li class="why__item reveal">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M3 10h18M7 15h4" /></svg>
+            <h3 data-i18n="why.4t">Рассрочка</h3>
+            <p data-i18n="why.4p">Через Kaspi — платите частями.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ Услуги и цены (из Google Таблицы) ============ -->
+    <section class="section services" id="services">
+      <div class="container">
+        <div class="section__head reveal">
+          <h2 class="section__title" data-i18n="services.title">Услуги и цены</h2>
+          <p class="section__lead" data-i18n="services.lead">Указана цена «от». Точную сумму врач назовёт после осмотра — до начала лечения.</p>
+        </div>
+        <div class="tabs reveal" role="tablist" aria-label="Категории услуг" data-i18n-aria="aria.tabs" id="tabs"></div>
+        <div class="prices" id="prices" role="tabpanel" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ============ Акция (из Google Таблицы, прячется, если акций нет) ============ -->
+    <section class="promo" id="promo" hidden>
+      <div class="container">
+        <div class="promo__card reveal">
+          <svg class="promo__icon icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v8H4v-8M2 7h20v5H2zM12 22V7M12 7H8a2.5 2.5 0 1 1 0-5c3 0 4 5 4 5Zm0 0h4a2.5 2.5 0 1 0 0-5c-3 0-4 5-4 5Z" /></svg>
+          <div class="promo__text">
+            <p class="promo__title" id="promoText"></p>
+            <p class="promo__until" id="promoUntil"></p>
+          </div>
+          <a href="#booking" class="btn btn--primary" data-i18n="cta">Записаться</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Врачи (из Google Таблицы) ============ -->
+    <section class="section doctors" id="doctors">
+      <div class="container">
+        <div class="section__head reveal">
+          <h2 class="section__title" data-i18n="doctors.title">Наши врачи</h2>
+          <p class="section__lead" data-i18n="doctors.lead">Каждый ведёт пациента от первого осмотра до результата.</p>
+        </div>
+        <ul class="doctors__list" id="doctorsList"></ul>
+      </div>
+    </section>
+
+    <!-- ============ Первый визит ============ -->
+    <section class="section visit" id="visit">
+      <div class="container">
+        <div class="section__head reveal">
+          <h2 class="section__title" data-i18n="visit.title">Как проходит первый визит</h2>
+        </div>
+        <ol class="steps">
+          <li class="step reveal">
+            <span class="step__num" aria-hidden="true">1</span>
+            <h3 data-i18n="visit.1t">Знакомство и осмотр</h3>
+            <p data-i18n="visit.1p">Слушаем, что беспокоит, и бережно смотрим. Никаких неожиданностей.</p>
+          </li>
+          <li class="step reveal">
+            <span class="step__num" aria-hidden="true">2</span>
+            <h3 data-i18n="visit.2t">План и смета</h3>
+            <p data-i18n="visit.2p">Объясняем варианты лечения и сразу называем цену.</p>
+          </li>
+          <li class="step reveal">
+            <span class="step__num" aria-hidden="true">3</span>
+            <h3 data-i18n="visit.3t">Лечение без спешки</h3>
+            <p data-i18n="visit.3p">Начинаем, только когда вы готовы. Можно в тот же день.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ Отзывы (ЗАГЛУШКИ — заменить реальными) ============ -->
+    <section class="section reviews" id="reviews">
+      <div class="container">
+        <div class="section__head reveal">
+          <h2 class="section__title" data-i18n="reviews.title">Отзывы пациентов</h2>
+          <p class="section__lead"><span class="tag" data-i18n="reviews.tag">Пример</span> <span data-i18n="reviews.note">Здесь будут настоящие отзывы клиники.</span></p>
+        </div>
+        <div class="reviews__list">
+          <figure class="review reveal">
+            <blockquote>«Боялась стоматологов с детства. Здесь впервые не было страшно: всё объяснили и не торопили.»</blockquote>
+            <figcaption><span data-i18n="reviews.ex">Пример отзыва</span> · <span data-i18n="reviews.r1">терапия</span></figcaption>
+          </figure>
+          <figure class="review reveal">
+            <blockquote>«Назвали цену до начала, и в итоге она не изменилась. Редкость.»</blockquote>
+            <figcaption><span data-i18n="reviews.ex">Пример отзыва</span> · <span data-i18n="reviews.r2">имплантация</span></figcaption>
+          </figure>
+          <figure class="review reveal">
+            <blockquote>«Сын сам попросился на следующий приём. Это лучший отзыв, который я могу дать.»</blockquote>
+            <figcaption><span data-i18n="reviews.ex">Пример отзыва</span> · <span data-i18n="reviews.r3">детская стоматология</span></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Вопросы ============ -->
+    <section class="section faq" id="faq">
+      <div class="container faq__inner">
+        <div class="section__head reveal">
+          <h2 class="section__title" data-i18n="faq.title">Частые вопросы</h2>
+        </div>
+        <div class="faq__list">
+          <div class="acc reveal">
+            <h3><button class="acc__head" type="button" aria-expanded="false"><span data-i18n="faq.q1">Будет больно?</span><i aria-hidden="true"></i></button></h3>
+            <div class="acc__body"><div><p data-i18n="faq.a1">Нет. Перед лечением делаем обезболивание, а укол — почти незаметный благодаря тонкой игле и анестезирующему гелю.</p></div></div>
+          </div>
+          <div class="acc reveal">
+            <h3><button class="acc__head" type="button" aria-expanded="false"><span data-i18n="faq.q2">Можно ли платить частями?</span><i aria-hidden="true"></i></button></h3>
+            <div class="acc__body"><div><p data-i18n="faq.a2">Да, через рассрочку Kaspi. Условия зависят от суммы — администратор подскажет при записи.</p></div></div>
+          </div>
+          <div class="acc reveal">
+            <h3><button class="acc__head" type="button" aria-expanded="false"><span data-i18n="faq.q3">Сколько стоит первый приём?</span><i aria-hidden="true"></i></button></h3>
+            <div class="acc__body"><div><p data-i18n="faq.a3">Цена консультации указана в разделе «Услуги и цены». Действующие акции — там же, рядом.</p></div></div>
+          </div>
+          <div class="acc reveal">
+            <h3><button class="acc__head" type="button" aria-expanded="false"><span data-i18n="faq.q4">Принимаете детей?</span><i aria-hidden="true"></i></button></h3>
+            <div class="acc__body"><div><p data-i18n="faq.a4">Да, с 3 лет. Первый визит — знакомство: ребёнок привыкает к врачу и креслу без лечения.</p></div></div>
+          </div>
+          <div class="acc reveal">
+            <h3><button class="acc__head" type="button" aria-expanded="false"><span data-i18n="faq.q5">Сколько длится имплантация?</span><i aria-hidden="true"></i></button></h3>
+            <div class="acc__body"><div><p data-i18n="faq.a5">Обычно от 3 до 6 месяцев: имплант должен прижиться. Точный срок врач скажет после снимка.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Запись + контакты ============ -->
+    <section class="section booking" id="booking">
+      <div class="container booking__inner">
+        <div class="booking__info reveal">
+          <h2 class="section__title" data-i18n="booking.title">Запишитесь на приём</h2>
+          <p class="section__lead" data-i18n="booking.lead">Оставьте заявку — ответим в WhatsApp и подберём удобное время.</p>
+
+          <ul class="contacts">
+            <li>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z" /><circle cx="12" cy="9" r="2.5" /></svg>
+              <span data-i18n="c.address">Астана, пр. Мангилик Ел, 00 <small>(условный адрес)</small></span>
+            </li>
+            <li>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+              <span data-i18n="c.hours">Ежедневно 9:00–21:00</span>
+            </li>
+            <li>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" /></svg>
+              <a href="tel:+77000000000" class="link">+7 (700) 000-00-00</a>
+            </li>
+          </ul>
+          <a class="btn btn--ghost booking__map" href="https://2gis.kz/astana" target="_blank" rel="noopener">
+            <span data-i18n="c.map">Открыть в 2ГИС</span>
+            <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>
+          </a>
+        </div>
+
+        <form class="form reveal" id="form" novalidate>
+          <div class="form__fields">
+            <div class="field">
+              <label for="name" data-i18n="f.name">Ваше имя</label>
+              <input id="name" name="name" type="text" autocomplete="given-name" required />
+              <span class="field__err" data-i18n="f.nameErr">Напишите имя</span>
+            </div>
+            <div class="field">
+              <label for="phone" data-i18n="f.phone">Телефон</label>
+              <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" required />
+              <span class="field__err" data-i18n="f.phoneErr">Проверьте номер</span>
+            </div>
+            <div class="field">
+              <label for="service" data-i18n="f.service">Что беспокоит</label>
+              <div class="select">
+                <select id="service" name="service">
+                  <option value="" data-i18n="f.serviceAny">Пока не знаю — нужна консультация</option>
+                </select>
+              </div>
+            </div>
+            <fieldset class="field">
+              <legend data-i18n="f.time">Удобное время</legend>
+              <div class="chips">
+                <label class="chip"><input type="radio" name="time" value="morning" checked /><span data-i18n="f.t1">Утро</span></label>
+                <label class="chip"><input type="radio" name="time" value="day" /><span data-i18n="f.t2">День</span></label>
+                <label class="chip"><input type="radio" name="time" value="evening" /><span data-i18n="f.t3">Вечер</span></label>
+              </div>
+            </fieldset>
+            <button class="btn btn--primary btn--lg btn--block" type="submit">
+              <span data-i18n="cta">Записаться</span>
+            </button>
+            <p class="form__note" data-i18n="f.note">Откроется WhatsApp с готовым сообщением — останется нажать «Отправить».</p>
+          </div>
+
+          <div class="form__done" aria-live="polite">
+            <svg class="form__check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" /><path d="m15 27 7 7 15-15" /></svg>
+            <p class="form__doneTitle" data-i18n="f.doneT">Почти готово!</p>
+            <p data-i18n="f.doneP">Отправьте сообщение в WhatsApp — администратор ответит и подтвердит время.</p>
+            <button class="link" type="button" id="formReset" data-i18n="f.again">Заполнить заново</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ Подвал ============ -->
+  <footer class="footer">
+    <div class="container footer__inner">
+      <a href="#top" class="logo logo--sm" aria-label="SmilED, наверх">
+        <svg class="logo__mark" viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="18" />
+          <path class="logo__e" d="M17 19 H47 M17 19 V27 M32 19 V27 M47 19 V27" />
+          <path class="logo__d" d="M17 34 H47 A15 15 0 0 1 17 34 Z" />
+        </svg>
+        <span class="logo__word">Smil<b>ED</b></span>
+      </a>
+      <div class="footer__legal">
+        <p data-i18n="footer.warn">Имеются противопоказания. Необходима консультация специалиста.</p>
+        <p data-i18n="footer.license">Лицензия на медицинскую деятельность № 00000000 (условно).</p>
+        <p><span data-i18n="footer.concept">Концепт-проект: клиника, врачи, цены и отзывы вымышлены.</span> © <span id="year">2026</span> SmilED</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="data.js?v=1"></script>
+  <script src="i18n.js?v=1"></script>
+  <script src="script.js?v=1"></script>
+</body>
+</html>

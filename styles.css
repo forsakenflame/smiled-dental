@@ -804,8 +804,12 @@ input, select, textarea { caret-color: var(--accent); }
   transform-origin: left center;
   transform: scaleX(var(--p, 0));
 }
-.step { position: relative; }
-.step__num { z-index: 1; transition: background-color 0.45s var(--ease), color 0.45s var(--ease), box-shadow 0.45s var(--ease); }
+/* Линия всегда под шагами: шаг целиком выше неё (z-index 1), а не только кружок.
+   Иначе пока шаг «въезжает» (.reveal с transform), он рисуется в своём слое
+   и линия на секунду оказывается сверху. */
+.steps::before, .steps::after { z-index: 0; }
+.step { position: relative; z-index: 1; }
+.step__num { transition: background-color 0.45s var(--ease), color 0.45s var(--ease), box-shadow 0.45s var(--ease); }
 .step__num::after {
   content: '';
   position: absolute;

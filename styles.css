@@ -404,7 +404,14 @@ input, select, textarea { caret-color: var(--accent); }
 .is-ready .hero__text > * { opacity: 1; transform: none; }
 
 /* ---------- Зуб ---------- */
-.hero__art { display: flex; justify-content: center; }
+.hero__art {
+  display: flex;
+  justify-content: center;
+  /* --ts: 0 вверху страницы → 1, когда первый экран прокручен */
+  transform: translate3d(0, calc(var(--ts, 0) * 70px), 0) rotate(calc(var(--ts, 0) * -14deg)) scale(calc(1 - var(--ts, 0) * 0.16));
+  opacity: calc(1 - var(--ts, 0) * 0.55);
+  will-change: transform;
+}
 .tooth {
   position: relative;
   width: min(100%, 440px);
@@ -698,6 +705,23 @@ input, select, textarea { caret-color: var(--accent); }
   box-shadow: 0 0 0 6px var(--surface), 0 0 0 7px var(--line);
 }
 .doctor__photo img { width: 100%; height: 100%; object-fit: cover; }
+.doctor__photo .pt { width: 100%; height: 100%; display: block; transform-origin: 50% 100%; transform: scale(1.16) translateY(3px); transition: transform 0.6s var(--ease); }
+.pt-coat { fill: #fff; stroke: color-mix(in srgb, var(--ink) 12%, transparent); stroke-width: 1; }
+.pt-lapel { fill: #fff; stroke: color-mix(in srgb, var(--ink) 10%, transparent); stroke-width: 1; }
+.pt-scrub { fill: var(--accent); }
+.pt-steth { stroke: color-mix(in srgb, var(--ink) 55%, #fff); }
+.pt-steth-end { fill: color-mix(in srgb, var(--ink) 55%, #fff); }
+.pt-eyes circle { transform-box: fill-box; transform-origin: center; animation: blink 6s infinite; }
+.doctor:nth-child(2) .pt-eyes circle { animation-delay: 1.7s; }
+.doctor:nth-child(3) .pt-eyes circle { animation-delay: 3.1s; }
+.doctor:nth-child(4) .pt-eyes circle { animation-delay: 4.4s; }
+@keyframes blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  96.5% { transform: scaleY(0.12); }
+}
+@media (hover: hover) {
+  .doctor:hover .pt { transform: scale(1.22) translateY(2px); }
+}
 .doctor__name { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; }
 .doctor__role { margin-top: 4px; color: var(--accent); font-size: 15px; font-weight: 500; }
 .doctor__exp { margin-top: 10px; color: var(--ink-soft); font-size: 14px; }
@@ -715,11 +739,45 @@ input, select, textarea { caret-color: var(--accent); }
   position: absolute;
   top: 26px;
   left: 26px;
-  right: 26px;
+  right: var(--line-end, 26px);
   height: 2px;
   background: repeating-linear-gradient(90deg, var(--accent-soft) 0 8px, transparent 8px 14px);
 }
+.steps::after {
+  content: '';
+  position: absolute;
+  top: 26px;
+  left: 26px;
+  right: var(--line-end, 26px);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(var(--p, 0));
+}
 .step { position: relative; }
+.step__num { transition: background-color 0.45s var(--ease), color 0.45s var(--ease), box-shadow 0.45s var(--ease); }
+.step__num::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  opacity: 0;
+  transform: scale(1);
+}
+.step.is-lit .step__num {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 0 0 8px var(--surface), 0 10px 22px -10px color-mix(in srgb, var(--accent) 80%, transparent);
+  animation: numPop 0.55s var(--ease);
+}
+.step.is-lit .step__num::after { animation: numRing 0.9s var(--ease); }
+@keyframes numPop { 40% { transform: scale(1.12); } }
+@keyframes numRing {
+  0% { opacity: 0.6; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
 .step__num {
   position: relative;
   width: 52px;
@@ -838,7 +896,111 @@ input, select, textarea { caret-color: var(--accent); }
 .contacts li { display: flex; gap: 14px; align-items: flex-start; }
 .contacts .icon { color: var(--accent); margin-top: 2px; }
 .contacts small { color: var(--ink-soft); font-size: 13px; }
-.booking__map { margin-top: 28px; }
+
+/* Карта: в демо — OpenStreetMap, перекрашенная в цвет сайта; с номером 2ГИС — карта 2ГИС */
+.map {
+  position: relative;
+  margin-top: 28px;
+  height: 260px;
+  border-radius: var(--r);
+  overflow: hidden;
+  isolation: isolate;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  box-shadow: var(--shadow), 0 0 0 1px var(--line);
+}
+.map__frame, .map__frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.map__frame iframe { opacity: 0; transition: opacity 0.8s var(--ease); }
+.map__frame iframe.is-loaded { opacity: 1; }
+.map--osm .map__frame iframe { filter: grayscale(1) contrast(0.9) brightness(1.06); }
+.map__tint { position: absolute; inset: 0; pointer-events: none; display: none; }
+.map--osm .map__tint {
+  display: block;
+  background: var(--accent);
+  mix-blend-mode: color;
+  opacity: 0.42;
+}
+.map__pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -54px 0 0 -23px;
+  display: none;
+  place-items: center;
+  border-radius: 50% 50% 50% 6px;
+  background: var(--accent);
+  box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--ink) 55%, transparent), 0 0 0 4px #fff;
+  pointer-events: none;
+  rotate: -45deg;
+  opacity: 0;
+  transform: translate(14px, -14px);
+  transition: opacity 0.5s var(--ease), transform 0.8s cubic-bezier(.34, 1.56, .64, 1);
+}
+.map--osm .map__pin { display: grid; }
+.map.is-in .map__pin { opacity: 1; transform: none; transition-delay: 0.35s; }
+.map__pin svg { width: 22px; rotate: 45deg; fill: #fff; }
+.map__pulse {
+  position: absolute;
+  left: -10px;
+  bottom: -10px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  opacity: 0;
+  animation: pinPulse 2.4s cubic-bezier(.2, .7, .3, 1) infinite;
+}
+@keyframes pinPulse {
+  0% { opacity: 0; transform: scale(0.3); }
+  15% { opacity: 0.7; }
+  100% { opacity: 0; transform: scale(2.4); }
+}
+.map__shield {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 14px 14px 40px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.map__hint {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 82%, transparent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  transition: opacity 0.3s var(--ease), transform 0.3s var(--ease);
+}
+.map.is-live .map__shield { display: none; }
+.map__open {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--ink) 45%, transparent);
+  transition: transform 0.25s var(--ease), background-color 0.25s var(--ease), color 0.25s var(--ease);
+}
+.map__open:active { transform: scale(0.97); }
+@media (hover: hover) {
+  .map__hint { opacity: 0; transform: translateY(6px); }
+  .map__shield:hover .map__hint,
+  .map__shield:focus-visible .map__hint { opacity: 1; transform: none; }
+  .map__open:hover { background: var(--accent); color: #fff; }
+}
 
 .form {
   position: relative;
@@ -1199,13 +1361,25 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
   .steps { grid-template-columns: 1fr; gap: 28px; }
   .steps::before {
     top: 26px;
-    bottom: 26px;
+    bottom: var(--line-end, 26px);
     left: 25px;
     right: auto;
     width: 2px;
     height: auto;
     background: repeating-linear-gradient(180deg, var(--accent-soft) 0 8px, transparent 8px 14px);
   }
+  .steps::after {
+    top: 26px;
+    bottom: var(--line-end, 26px);
+    left: 25px;
+    right: auto;
+    width: 2px;
+    height: auto;
+    transform-origin: center top;
+    transform: scaleY(var(--p, 0));
+  }
+  .map { height: 240px; }
+  .map__shield { padding-bottom: 54px; }
   .step { display: grid; grid-template-columns: 52px 1fr; column-gap: 18px; }
   .step__num { grid-row: span 2; margin: 0; }
   .step p { margin-top: 4px; }
@@ -1283,5 +1457,9 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
   .tooth { transform: none; }
   .price { animation: none !important; }
   .tabs__clip { transition: none; }
+  .hero__art { transform: none; opacity: 1; }
+  .pt-eyes circle, .map__pulse { animation: none; }
+  .step.is-lit .step__num, .step.is-lit .step__num::after { animation: none; }
+  .map__pin { transition: opacity 0.3s; transform: none; }
   .header { transition: background-color 0.3s; }
 }

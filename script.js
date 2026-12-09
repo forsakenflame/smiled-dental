@@ -93,6 +93,7 @@
     movePill();
     burger.setAttribute('aria-label', nav.classList.contains('is-open') ? d().menuClose : d().menuOpen);
     renderAll(false);
+    setMapTitle();
   };
 
   langBtns.forEach((btn) => btn.addEventListener('click', () => {
@@ -226,7 +227,7 @@
         ru: r['специальность_ru'] || r['специальность_kk'] || '',
         kk: r['специальность_kk'] || r['специальность_ru'] || '',
         exp: toNum(r['стаж_лет']),
-        photo: /^https?:\/\/|^img\//.test(r['фото'] || '') ? r['фото'] : ''
+        photo: /^https?:\/\/|^img\/|^art-\d+$/.test((r['фото'] || '').trim()) ? r['фото'].trim() : ''
       })),
     promos: (rows) => rows
       .filter((r) => isShown(r['показывать']) && (r['текст_ru'] || r['текст_kk']))
@@ -401,11 +402,67 @@
   const doctorsEl = $('#doctorsList');
   const HUES = [168, 192, 150, 206, 178, 140];
   const initials = (name) => name.split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
+  /* Нарисованные портреты врачей (в таблице в колонке «фото»: art-1 … art-4).
+     Это иллюстрации, а не фото: пока у клиники нет снимков, страница не
+     выглядит пустой. Форма и халат берут цвет сайта, поэтому подходят к любой теме. */
+  const PORTRAITS = {
+    1: { skin: '#f0c4a0', hair: '#2a1c16', style: 'long' },
+    2: { skin: '#e3b089', hair: '#1d1512', style: 'short', steth: true },
+    3: { skin: '#f3cfb2', hair: '#221915', style: 'bob', glasses: true },
+    4: { skin: '#ebbd98', hair: '#3b2a20', style: 'bun' }
+  };
+  const HAIR = {
+    long: {
+      back: 'M37 56C35 31 49 27 60 27c12 0 26 4 23 29l3 40c-9 5-43 5-52 0Z',
+      front: 'M40 54c-2-17 9-24 20-24 13 0 21 7 20 22-7-8-15-12-25-11-7 1-12 6-15 13Z'
+    },
+    short: {
+      back: '',
+      front: 'M40 53c-3-17 7-25 20-25 14 0 22 8 20 24-3-7-8-11-14-12-9-1-17 1-22 5-2 2-3 5-4 8Z'
+    },
+    bob: {
+      back: 'M37 57c-2-25 11-29 23-29s25 4 23 29l1 17c-5 4-11 3-14-1H50c-3 4-9 5-14 1Z',
+      front: 'M40 51c0-14 8-21 20-21s20 7 20 21c-6-3-12-4-20-4s-14 1-20 4Z'
+    },
+    bun: {
+      back: 'M51 25a9 9 0 1 0 18 0a9 9 0 1 0-18 0Z',
+      front: 'M40 55c-2-16 8-23 20-23s22 7 20 23c-4-9-11-14-20-14s-16 5-20 14Z'
+    }
+  };
+  const portrait = (n) => {
+    const p = PORTRAITS[n] || PORTRAITS[1];
+    const h = HAIR[p.style];
+    return `<svg class="pt" viewBox="0 0 120 120" aria-hidden="true">
+      <path class="pt-coat" d="M8 122c2-20 20-31 52-31s50 11 52 31Z"/>
+      <path class="pt-scrub" d="M47 91l13 17 13-17Z"/>
+      <path class="pt-lapel" d="M47 91l13 17-6 14H42Zm26 0-13 17 6 14h12Z"/>
+      ${h.back ? `<path d="${h.back}" fill="${p.hair}"/>` : ''}
+      <path d="M52 72h16v20c-4 4-12 4-16 0Z" fill="${p.skin}"/>
+      <path d="M52 80c5 3 11 3 16 0v-8H52Z" fill="#000" opacity=".09"/>
+      <circle cx="40.5" cy="59" r="4.5" fill="${p.skin}"/>
+      <circle cx="79.5" cy="59" r="4.5" fill="${p.skin}"/>
+      <ellipse cx="60" cy="56" rx="19.5" ry="22.5" fill="${p.skin}"/>
+      <path d="${h.front}" fill="${p.hair}"/>
+      <g class="pt-eyes" fill="#2a211c"><circle cx="53" cy="59" r="2"/><circle cx="67" cy="59" r="2"/></g>
+      <path d="M49 53.5q4-2 7 0M64 53.5q3-2 7 0" stroke="${p.hair}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <circle cx="48.5" cy="66" r="3.4" fill="#e8787a" opacity=".22"/>
+      <circle cx="71.5" cy="66" r="3.4" fill="#e8787a" opacity=".22"/>
+      <path d="M55 68q5 4.5 10 0" stroke="#9a4e3e" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      ${p.glasses ? '<g stroke="#2a211c" stroke-width="1.4" fill="rgba(255,255,255,.18)"><circle cx="53" cy="59" r="5.6"/><circle cx="67" cy="59" r="5.6"/><path d="M58.6 59h2.8" fill="none"/></g>' : ''}
+      ${p.steth ? '<path class="pt-steth" d="M50 92c-6 8-4 18 4 21m16-21c6 8 4 18-4 21" fill="none" stroke-width="2.2" stroke-linecap="round"/><circle class="pt-steth-end" cx="60" cy="114" r="4"/>' : ''}
+    </svg>`;
+  };
+  const avatar = (doc) => {
+    const art = /^art-(\d+)$/.exec(doc.photo);
+    if (art) return portrait(+art[1]);
+    if (doc.photo) return `<img src="${esc(doc.photo)}" alt="${esc(doc.name)}" width="112" height="112" loading="lazy" decoding="async" />`;
+    return `<span aria-hidden="true">${esc(initials(doc.name))}</span>`;
+  };
   const renderDoctors = (withReveal = true) => {
     doctorsEl.innerHTML = data.doctors.map((doc, i) => `
       <li class="doctor${withReveal ? ' reveal' : ''}">
         <div class="doctor__photo" style="--h:${HUES[i % HUES.length]}">
-          ${doc.photo ? `<img src="${esc(doc.photo)}" alt="${esc(doc.name)}" width="112" height="112" loading="lazy" decoding="async" />` : `<span aria-hidden="true">${esc(initials(doc.name))}</span>`}
+          ${avatar(doc)}
         </div>
         <p class="doctor__name">${esc(doc.name)}</p>
         <p class="doctor__role">${esc(doc[lang])}</p>
@@ -704,6 +761,103 @@
   if (demo.on) { saveDemo(); buildPanel(); }
   applyDemo();
 
+  /* ---------- Карта в блоке «Запись» ---------- */
+  const mapEl = $('#map');
+  let setMapTitle = () => {};
+  if (mapEl) {
+    const M = CFG.map || {};
+    const frame = $('#mapFrame');
+    const lat = +M.lat || 51.0966, lon = +M.lon || 71.4262, zoom = +M.zoom || 16;
+    const firm = String(M.firm2gis || '').replace(/\D/g, '');
+    let src;
+    if (firm) {
+      // настоящая карта 2ГИС с карточкой клиники
+      src = 'https://widgets.2gis.com/widget?type=firmsonmap&options=' +
+        encodeURIComponent(JSON.stringify({ pos: { lat, lon, zoom }, opt: { city: 'astana' }, org: firm }));
+      $('#mapOpen').href = `https://2gis.kz/astana/firm/${firm}`;
+    } else {
+      // демо: OpenStreetMap, перекрашенная под цвет сайта, и наш значок по центру
+      mapEl.classList.add('map--osm');
+      const k = Math.pow(2, 16 - zoom), dx = 0.009 * k, dy = 0.0028 * k;
+      const bbox = [lon - dx, lat - dy, lon + dx, lat + dy].map((n) => n.toFixed(5)).join('%2C');
+      src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik`;
+      $('#mapOpen').href = `https://2gis.kz/astana?m=${lon}%2C${lat}%2F${zoom}`;
+    }
+    let iframe = null;
+    setMapTitle = () => { if (iframe) iframe.title = d().mapTitle; };
+    const loadMap = () => {
+      iframe = document.createElement('iframe');
+      iframe.src = src;
+      iframe.loading = 'lazy';
+      iframe.referrerPolicy = 'no-referrer-when-downgrade';
+      setMapTitle();
+      iframe.addEventListener('load', () => iframe.classList.add('is-loaded'));
+      frame.appendChild(iframe);
+    };
+    if ('IntersectionObserver' in window) {
+      const lazy = new IntersectionObserver((es) => {
+        if (es.some((e) => e.isIntersecting)) { lazy.disconnect(); loadMap(); }
+      }, { rootMargin: '400px 0px' });
+      lazy.observe(mapEl);
+      const drop = new IntersectionObserver((es) => {
+        if (es.some((e) => e.isIntersecting)) { drop.disconnect(); mapEl.classList.add('is-in'); }
+      }, { threshold: 0.6 });
+      drop.observe(mapEl);
+    } else { loadMap(); mapEl.classList.add('is-in'); }
+
+    // Карта не перехватывает прокрутку страницы: двигать её можно после нажатия
+    const live = (on) => mapEl.classList.toggle('is-live', on);
+    $('#mapShield').addEventListener('click', () => live(true));
+    if (window.matchMedia('(hover: hover)').matches) mapEl.addEventListener('mouseleave', () => live(false));
+    document.addEventListener('pointerdown', (e) => { if (!mapEl.contains(e.target)) live(false); });
+  }
+
+  /* ---------- Прокрутка: шаги визита и зуб ---------- */
+  const stepsEl = $('.steps');
+  const stepEls = stepsEl ? [...stepsEl.querySelectorAll('.step')] : [];
+  const heroEl = $('.hero');
+  const heroArt = $('.hero__art');
+  let stepMarks = [], stepLen = 1;
+  // где на линии стоит кружок каждого шага (0…1)
+  const measureSteps = () => {
+    if (!stepsEl) return;
+    const box = stepsEl.getBoundingClientRect();
+    const vertical = getComputedStyle(stepsEl).gridTemplateColumns.split(' ').length < 2;
+    stepsEl.classList.toggle('steps--v', vertical);
+    // линия идёт от центра первого кружка до центра последнего
+    const centers = stepEls.map((st) => {
+      const n = st.querySelector('.step__num').getBoundingClientRect();
+      return vertical ? n.top + n.height / 2 - box.top : n.left + n.width / 2 - box.left;
+    });
+    if (!centers.length) return;
+    const start = centers[0], end = centers[centers.length - 1];
+    stepsEl.style.setProperty('--line-end', `${(vertical ? box.height : box.width) - end}px`);
+    stepLen = Math.max(1, end - start);
+    stepMarks = centers.map((c) => (c - start) / stepLen);
+  };
+  let scrollTick = false;
+  const onScrollFx = () => {
+    scrollTick = false;
+    const vh = window.innerHeight;
+    if (stepsEl) {
+      const box = stepsEl.getBoundingClientRect();
+      let p;
+      if (stepsEl.classList.contains('steps--v')) p = (vh * 0.72 - box.top - 26) / stepLen;
+      else p = (vh * 0.88 - box.top) / (vh * 0.42);
+      p = reduceMotion ? 1 : Math.max(0, Math.min(1, p));
+      stepsEl.style.setProperty('--p', p.toFixed(4));
+      stepEls.forEach((st, i) => st.classList.toggle('is-lit', p > 0 && p >= stepMarks[i] - 0.001));
+    }
+    if (heroArt && !reduceMotion) {
+      const t = Math.max(0, Math.min(1, window.scrollY / (heroEl.offsetHeight || vh)));
+      heroArt.style.setProperty('--ts', t.toFixed(4));
+    }
+  };
+  const requestFx = () => { if (!scrollTick) { scrollTick = true; requestAnimationFrame(onScrollFx); } };
+  window.addEventListener('scroll', requestFx, { passive: true });
+  window.addEventListener('resize', () => { measureSteps(); requestFx(); });
+  if (document.fonts) document.fonts.ready.then(() => { measureSteps(); requestFx(); });
+
   /* ---------- Год в подвале ---------- */
   $('#year').textContent = new Date().getFullYear();
 
@@ -715,6 +869,8 @@
   renderAll(true);      // с анимацией появления
   observeReveal();
   onScroll();
+  measureSteps();
+  onScrollFx();
   updateMbar();
   requestAnimationFrame(() => requestAnimationFrame(() => body.classList.add('is-ready')));
 })();

@@ -59,7 +59,9 @@ html[data-theme='warm'] {
 *::before,
 *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+/* без серого прямоугольника, который телефон рисует при нажатии:
+   у кнопок своя реакция по их форме (:active) */
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 body {
   margin: 0;
   font-family: var(--font);
@@ -1137,6 +1139,7 @@ fieldset.field legend { margin-bottom: 8px; }
 .chip input:checked + span { background: var(--ink); color: #fff; }
 .chip input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
 .chip:active span { transform: scale(0.97); }
+.chip:active input:not(:checked) + span { background: color-mix(in srgb, var(--ink) 8%, var(--bg)); }
 @media (hover: hover) {
   .chip:hover input:not(:checked) + span { background: var(--accent-soft); }
 }

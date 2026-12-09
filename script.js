@@ -858,6 +858,87 @@
   window.addEventListener('resize', () => { measureSteps(); requestFx(); });
   if (document.fonts) document.fonts.ready.then(() => { measureSteps(); requestFx(); });
 
+  /* ---------- Зуб, который можно крутить ----------
+     Толщина — стопка тонких слоёв между передней и задней стороной.
+     Тянешь вбок — крутится, отпускаешь — докручивается по инерции и
+     встаёт лицом вперёд. Просто нажать — делает оборот. */
+  const toothEl = $('.tooth');
+  const spinEl = $('#toothSpin');
+  if (toothEl && spinEl) {
+    const LAYERS = 26;
+    const path = spinEl.dataset.d;
+    let layersHtml = '';
+    for (let i = 0; i < LAYERS; i++) {
+      const k = i / (LAYERS - 1) - 0.5;              // −0.5 (зад) … 0.5 (перед)
+      const round = Math.cos(Math.PI * k);            // 1 в середине, 0 у краёв
+      const scale = 0.94 + 0.06 * round;              // «бочонок»: середина чуть шире
+      const tint = (6 + 14 * round).toFixed(1);       // середина темнее — даёт объём
+      // слой — обычный блок с картинкой внутри: Safari не умеет ставить сами SVG в 3D
+      layersHtml += `<div class="tooth__layer" style="transform:translateZ(calc(var(--d) * ${k.toFixed(3)})) scale(${scale.toFixed(3)})"><svg viewBox="0 0 200 220"><path d="${path}" style="fill:color-mix(in srgb, var(--accent) ${tint}%, #e9efed)"/></svg></div>`;
+    }
+    spinEl.insertAdjacentHTML('afterbegin', layersHtml);
+    const setDepth = () => spinEl.style.setProperty('--d', `${Math.round(spinEl.offsetWidth * 0.24)}px`);
+    setDepth();
+    window.addEventListener('resize', setDepth);
+
+    let ry = 0, rx = 0, vy = 0, drag = null, raf = 0, last = 0;
+    const render = () => { spinEl.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`; };
+    const loop = (now) => {
+      raf = 0;
+      if (drag) return;
+      // f — сколько «обычных» кадров (60 в секунду) прошло: на экранах 120 Гц скорость та же
+      const f = last ? Math.min(3, (now - last) / 16.67) : 1;
+      last = now;
+      ry += vy * f;
+      vy *= Math.pow(0.955, f);
+      rx *= Math.pow(0.88, f);
+      if (Math.abs(vy) < 0.35) {
+        // встаём лицом вперёд (зуб симметричный — подходит и 0°, и 180°)
+        const target = Math.round(ry / 180) * 180;
+        vy = 0;
+        ry += (target - ry) * (1 - Math.pow(0.91, f));
+        if (Math.abs(target - ry) < 0.05 && Math.abs(rx) < 0.05) { ry = target % 360; rx = 0; render(); return; }
+      }
+      render();
+      raf = requestAnimationFrame(loop);
+    };
+    const kick = (v) => { vy = v; if (!raf) { last = 0; raf = requestAnimationFrame(loop); } };
+
+    spinEl.addEventListener('pointerdown', (e) => {
+      if (e.button > 0) return;
+      drag = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, touch: e.pointerType !== 'mouse' };
+      vy = 0;
+      toothEl.classList.add('is-grabbing', 'is-touched');
+      try { spinEl.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    spinEl.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const now = performance.now();
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      const dt = Math.max(1, now - drag.t);
+      ry += dx * 0.55;
+      if (!drag.touch) rx = Math.max(-22, Math.min(22, rx - dy * 0.3));
+      vy = vy * 0.6 + (dx * 0.55 / dt) * 16 * 0.4;   // сглаженная скорость для инерции
+      drag.moved += Math.abs(dx) + Math.abs(dy);
+      drag.x = e.clientX; drag.y = e.clientY; drag.t = now;
+      render();
+    });
+    const release = () => {
+      if (!drag) return;
+      const tap = drag.moved < 6;
+      drag = null;
+      toothEl.classList.remove('is-grabbing');
+      kick(tap ? 16 : Math.max(-40, Math.min(40, vy)));
+    };
+    spinEl.addEventListener('pointerup', release);
+    spinEl.addEventListener('pointercancel', release);   // браузер забрал жест под прокрутку
+    spinEl.addEventListener('dragstart', (e) => e.preventDefault());
+
+    // один оборот после загрузки — чтобы было видно, что зуб объёмный
+    if (!reduceMotion) setTimeout(() => { if (!toothEl.classList.contains('is-touched') && !drag) kick(13); }, 1700);
+    render();
+  }
+
   /* ---------- Год в подвале ---------- */
   $('#year').textContent = new Date().getFullYear();
 

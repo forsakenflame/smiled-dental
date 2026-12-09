@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <a class="skip" href="#services" data-i18n="skip">К услугам</a>
@@ -92,6 +92,9 @@
           <div class="tooth">
             <span class="tooth__aura"></span>
             <span class="tooth__ring"></span>
+            <div class="tooth__float">
+            <div class="tooth__spin" id="toothSpin" data-d="M100 24C82 11 52 9 38 27 22 47 26 81 34 105c6 18 10 36 12 58 2 24 6 44 18 44s16-18 20-36c4-16 8-26 16-26s12 10 16 26c4 18 8 36 20 36s16-20 18-44c2-22 6-40 12-58 8-24 12-58-4-78-14-18-44-16-62-3Z">
+            <div class="tooth__face">
             <svg class="tooth__svg" viewBox="0 0 200 220">
               <defs>
                 <linearGradient id="tFill" x1="0.2" y1="0" x2="0.8" y2="1">
@@ -117,7 +120,12 @@
               </g>
               <path class="tooth__edge" d="M100 24C82 11 52 9 38 27 22 47 26 81 34 105c6 18 10 36 12 58 2 24 6 44 18 44s16-18 20-36c4-16 8-26 16-26s12 10 16 26c4 18 8 36 20 36s16-20 18-44c2-22 6-40 12-58 8-24 12-58-4-78-14-18-44-16-62-3Z" />
             </svg>
+            </div>
+            <div class="tooth__face tooth__face--back"><svg class="tooth__back" viewBox="0 0 200 220"><path d="M100 24C82 11 52 9 38 27 22 47 26 81 34 105c6 18 10 36 12 58 2 24 6 44 18 44s16-18 20-36c4-16 8-26 16-26s12 10 16 26c4 18 8 36 20 36s16-20 18-44c2-22 6-40 12-58 8-24 12-58-4-78-14-18-44-16-62-3Z" fill="url(#tFill)" /><path class="tooth__edge" d="M100 24C82 11 52 9 38 27 22 47 26 81 34 105c6 18 10 36 12 58 2 24 6 44 18 44s16-18 20-36c4-16 8-26 16-26s12 10 16 26c4 18 8 36 20 36s16-20 18-44c2-22 6-40 12-58 8-24 12-58-4-78-14-18-44-16-62-3Z" /></svg></div>
+            </div>
+            </div>
             <span class="tooth__shadow"></span>
+            <span class="tooth__hint"><svg class="icon icon--sm" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" /></svg><span data-i18n="hero.spin">Покрутите меня</span></span>
             <svg class="spark spark--1" viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12Z" /></svg>
             <svg class="spark spark--2" viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12Z" /></svg>
             <svg class="spark spark--3" viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12Z" /></svg>
@@ -385,7 +393,7 @@
   </footer>
 
   <script src="data.js?v=4"></script>
-  <script src="i18n.js?v=4"></script>
-  <script src="script.js?v=5"></script>
+  <script src="i18n.js?v=5"></script>
+  <script src="script.js?v=6"></script>
 </body>
 </html>

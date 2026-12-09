@@ -439,13 +439,62 @@ input, select, textarea { caret-color: var(--accent); }
   border: 1.5px dashed color-mix(in srgb, var(--accent) 22%, transparent);
   animation: spin 60s linear infinite;
 }
-.tooth__svg {
+.tooth__float {
   position: relative;
-  width: 46%;
-  overflow: visible;
-  filter: drop-shadow(0 24px 26px color-mix(in srgb, var(--ink) 22%, transparent)) drop-shadow(0 3px 5px color-mix(in srgb, var(--ink) 10%, transparent));
+  width: 50%;
+  aspect-ratio: 200 / 220;
+  perspective: 900px;
   animation: float 6s ease-in-out infinite alternate;
 }
+/* Зуб собран из тонких слоёв (их добавляет script.js): спереди и сзади —
+   лицевые стороны, между ними — «толщина». Поворачивает JS (мышь или палец). */
+.tooth__spin {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  cursor: grab;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.tooth.is-grabbing .tooth__spin { cursor: grabbing; }
+.tooth__face, .tooth__layer {
+  position: absolute;
+  inset: 0;
+}
+.tooth__svg, .tooth__back, .tooth__layer svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.tooth__face { transform: translateZ(calc(var(--d, 40px) / 2)) scale(0.94); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.tooth__face--back { transform: rotateY(180deg) translateZ(calc(var(--d, 40px) / 2)) scale(0.94); }
+.tooth__hint {
+  position: absolute;
+  bottom: 9%;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px 7px 11px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--ink) 40%, transparent), 0 0 0 1px var(--line);
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  translate: -50% 0;
+  opacity: 0;
+  transition: opacity 0.6s var(--ease), transform 0.6s var(--ease);
+  transform: translateY(6px);
+}
+.tooth__hint .icon { color: var(--accent); animation: hintSpin 2.8s var(--ease) infinite; }
+@keyframes hintSpin { 0%, 55% { transform: rotate(0); } 100% { transform: rotate(360deg); } }
+.is-ready .tooth__hint { opacity: 1; transform: none; transition-delay: 2.2s; }
+.is-ready .tooth.is-touched .tooth__hint { opacity: 0; transform: translateY(6px); transition-delay: 0s; }
 .tooth__svg .ts2 { stop-color: color-mix(in srgb, var(--accent) 4%, #fff); }
 .tooth__svg .ts3 { stop-color: color-mix(in srgb, var(--accent) 15%, #e6ecea); }
 .tooth__edge { fill: none; stroke: color-mix(in srgb, var(--ink) 14%, transparent); stroke-width: 1.2; }
@@ -756,7 +805,7 @@ input, select, textarea { caret-color: var(--accent); }
   transform: scaleX(var(--p, 0));
 }
 .step { position: relative; }
-.step__num { transition: background-color 0.45s var(--ease), color 0.45s var(--ease), box-shadow 0.45s var(--ease); }
+.step__num { z-index: 1; transition: background-color 0.45s var(--ease), color 0.45s var(--ease), box-shadow 0.45s var(--ease); }
 .step__num::after {
   content: '';
   position: absolute;
@@ -1445,7 +1494,8 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
    постоянные движения и сдвиги
    ========================================================= */
 @media (prefers-reduced-motion: reduce) {
-  .tooth__svg,
+  .tooth__float,
+  .tooth__hint .icon,
   .tooth__shadow,
   .tooth__aura,
   .tooth__ring,

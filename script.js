@@ -172,6 +172,23 @@
   /* =========================================================
      ДАННЫЕ ИЗ ТАБЛИЦЫ (CSV)
      ========================================================= */
+  // Заголовки в таблице написаны по-человечески («Цена от, ₸»), а коду нужны короткие имена.
+  // Старые имена (услуга_ru, цена_от…) тоже понимаем.
+  const colKey = (h) => {
+    const s = h.trim().toLowerCase();
+    const l = /каз|kk|kz|қаз/.test(s) ? '_kk' : '_ru';
+    if (/^категор/.test(s)) return 'категория';
+    if (/^услуг/.test(s)) return 'услуга' + l;
+    if (/^цена/.test(s)) return 'цена_от';
+    if (/^показ/.test(s)) return 'показывать';
+    if (/^имя/.test(s)) return 'имя';
+    if (/^специальн/.test(s)) return 'специальность' + l;
+    if (/^стаж/.test(s)) return 'стаж_лет';
+    if (/^фото/.test(s)) return 'фото';
+    if (/^текст/.test(s)) return 'текст' + l;
+    if (/^(до|действует)/.test(s)) return 'до';
+    return s;
+  };
   const parseCSV = (text) => {
     const rows = [];
     let row = [], cell = '', q = false;
@@ -192,14 +209,17 @@
     if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
     const clean = rows.filter((r) => r.some((x) => x.trim() !== ''));
     if (clean.length < 2) return [];
-    const head = clean[0].map((h) => h.trim().toLowerCase());
+    const head = clean[0].map(colKey);
     return clean.slice(1).map((r) => Object.fromEntries(head.map((h, i) => [h, (r[i] || '').trim()])));
   };
   // пустая клетка = показывать; прятать только явным «нет»
   const isShown = (v) => !/^(false|нет|жоқ|no|0)$/i.test(String(v || '').trim());
+  // «18 000», «18,000», «18 000,00 ₸», «от 18000», «25 000 – 30 000» (берём первое), «бесплатно»
   const toNum = (v) => {
-    const digits = String(v || '').replace(/[^\d]/g, '');
-    return digits === '' ? null : Number(digits);
+    const t = String(v || '').replace(/[\s\u00a0\u202f]/g, '');
+    const m = t.match(/\d[\d.,]*/);
+    if (!m) return /бесплат|тегін/i.test(t) ? 0 : null;
+    return Number(m[0].replace(/[.,]+$/, '').replace(/[.,]\d{1,2}$/, '').replace(/\D/g, ''));
   };
   const parseDate = (v) => {
     const s = String(v || '').trim();
@@ -237,6 +257,7 @@
 
   const data = { services: [], doctors: [], promos: [] };
   const load = (key, text) => {
+    if (/^\s*</.test(text || '')) return false; // вместо таблицы пришла страница (ошибка или вход в Google)
     const list = normalize[key](parseCSV(text));
     if (!list.length && key !== 'promos') return false; // пустую или сломанную таблицу не принимаем
     data[key] = list;
@@ -253,7 +274,7 @@
   // 2) потом — свежие данные из таблицы; если что-то поменялось, тихо обновляем
   const fetchText = (url) => {
     const ctrl = 'AbortController' in window ? new AbortController() : null;
-    const timer = setTimeout(() => ctrl && ctrl.abort(), 6000);
+    const timer = setTimeout(() => ctrl && ctrl.abort(), 10000);
     return fetch(url, { signal: ctrl ? ctrl.signal : undefined, cache: 'no-cache' })
       .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
       .finally(() => clearTimeout(timer));

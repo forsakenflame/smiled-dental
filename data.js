@@ -3,11 +3,11 @@
 
    Цены, врачи и акции берутся из таблицы (CSV). Чтобы клиника правила их
    сама в Google Таблице:
-   1. Импортировать в Google Таблицу три файла из папки data/ — каждый
-      на свой лист (Услуги, Врачи, Акции).
-   2. Файл → Поделиться → Опубликовать в интернете → выбрать лист →
-      формат «CSV» → Опубликовать. Скопировать ссылку.
-   3. Вставить ссылки ниже вместо data/....csv.
+   1. Загрузить готовую таблицу (Услуги, Врачи, Акции) в Google Таблицы.
+   2. Файл → Поделиться → Опубликовать в интернете → «Весь документ» →
+      Опубликовать. Скопировать ссылку (…/pubhtml).
+   3. Ниже вместо data/....csv вставить для каждого листа:
+      …/pub?gid=НОМЕР_ЛИСТА&single=true&output=csv
    После этого правка в таблице появляется на сайте в течение ~5 минут
    (столько Google обновляет опубликованную версию).
 
@@ -16,9 +16,9 @@
    ===================================================================== */
 window.SMILED_CONFIG = {
   sheets: {
-    services: 'data/services.csv',
-    doctors: 'data/doctors.csv',
-    promos: 'data/promos.csv'
+    services: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRxY1D9bQq4WyzCfPwoshevATNbD7uP6OU793whu40Avv5mgUdxUP0EsmdQOl1CNlhI9UeRUVUokUfs/pub?single=true&output=csv&gid=976293116',
+    doctors: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRxY1D9bQq4WyzCfPwoshevATNbD7uP6OU793whu40Avv5mgUdxUP0EsmdQOl1CNlhI9UeRUVUokUfs/pub?single=true&output=csv&gid=722337877',
+    promos: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRxY1D9bQq4WyzCfPwoshevATNbD7uP6OU793whu40Avv5mgUdxUP0EsmdQOl1CNlhI9UeRUVUokUfs/pub?single=true&output=csv&gid=733457893'
   },
   // Номер WhatsApp клиники цифрами, без + (например 77001234567).
   // Пусто = демо: WhatsApp откроется с готовым текстом и сам предложит выбрать, кому отправить.

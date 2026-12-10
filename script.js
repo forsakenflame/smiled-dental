@@ -664,7 +664,7 @@
     premium: { label: 'Премиум', bg: '#f4efe8', accent: '#7a5c30' },
     warm: { label: 'Тёплый', bg: '#fbf5ef', accent: '#b0502f' }
   };
-  const SWATCHES = ['#0b7a6a', '#1f5fbf', '#0e7490', '#6d4bc4', '#c2453a', '#7a5c30', '#2f3b45'];
+  const SWATCHES = ['#0b7a6a', '#0c549c', '#1f5fbf', '#0e7490', '#6d4bc4', '#c2453a', '#7a5c30', '#2f3b45'];
   let demo = { on: false, theme: 'mint', color: '', name: '' };
   try { Object.assign(demo, JSON.parse(localStorage.getItem(DEMO_KEY) || '{}')); } catch (e) {}
   if (/[?&]demo\b/.test(location.search)) demo.on = true;
@@ -726,6 +726,14 @@
     panel.querySelectorAll('[data-color]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.color === cur)));
     panel.querySelector('[data-color-reset]').setAttribute('aria-pressed', String(!cur));
     panel.querySelector('#demoPicker').value = cur || (THEMES[demo.theme] || THEMES.mint).accent;
+    const hex = panel.querySelector('#demoHex');
+    if (document.activeElement !== hex) { hex.value = cur; hex.removeAttribute('aria-invalid'); }
+  };
+  // «#0C549C», «0c549c», « #0c5 » → '#0c549c'; если это не код цвета — ''
+  const parseHex = (v) => {
+    const h = v.trim().replace(/^#/, '').toLowerCase();
+    if (/^[0-9a-f]{6}$/.test(h)) return '#' + h;
+    return /^[0-9a-f]{3}$/.test(h) ? '#' + h.replace(/./g, '$&$&') : '';
   };
   const togglePanel = (open) => {
     const isOpen = open ?? !panel.classList.contains('is-open');
@@ -756,6 +764,7 @@
         <button type="button" class="demo__auto" data-color-reset title="Цвет стиля">Авто</button>
         ${SWATCHES.map((c) => `<button type="button" class="demo__sw" data-color="${c}" style="--c:${c}" aria-label="Цвет ${c}"></button>`).join('')}
         <label class="demo__pick" title="Свой цвет"><input type="color" id="demoPicker" aria-label="Свой цвет" /><span>+</span></label>
+        <input class="demo__input demo__hex" id="demoHex" type="text" maxlength="9" placeholder="#0c549c" aria-label="Код цвета" autocomplete="off" autocapitalize="off" spellcheck="false" />
       </div>
       <div class="demo__foot">
         <button type="button" class="demo__link" data-reset>Сбросить</button>
@@ -783,6 +792,18 @@
       saveDemo(); applyDemo();
     });
     panel.querySelector('#demoPicker').addEventListener('input', (e) => { demo.color = e.target.value; saveDemo(); applyDemo(); });
+    // код цвета: полный применяется сразу, короткий (#05a) — по Enter или уходу из поля
+    const hex = panel.querySelector('#demoHex');
+    const useHex = (final) => {
+      const color = parseHex(hex.value);
+      const full = hex.value.trim().replace('#', '').length === 6;
+      if (final && hex.value.trim() && !color) hex.setAttribute('aria-invalid', 'true'); else hex.removeAttribute('aria-invalid');
+      if (color && (full || final)) { demo.color = color; saveDemo(); applyDemo(); }
+    };
+    hex.addEventListener('focus', () => hex.select());
+    hex.addEventListener('input', () => useHex(false));
+    hex.addEventListener('change', () => useHex(true));
+    hex.addEventListener('keydown', (e) => { if (e.key === 'Enter') useHex(true); });
     syncPanel();
   };
 

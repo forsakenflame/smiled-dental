@@ -230,6 +230,19 @@
     return null;
   };
 
+  // Фото врача: art-1…4, img/…, ссылка на картинку или обычная ссылка «Поделиться» из Google Диска.
+  // Ссылка Диска ведёт на страницу, а не на картинку, поэтому достаём номер файла и просим уменьшенную копию.
+  const driveId = (v) => {
+    const m = /^https?:\/\/(?:drive|docs)\.google\.com\/.*?(?:\/d\/|[?&]id=)([\w-]{20,})/.exec(v);
+    return m ? m[1] : '';
+  };
+  const photoSrc = (v) => {
+    const s = String(v || '').trim();
+    const id = driveId(s);
+    if (id) return `https://lh3.googleusercontent.com/d/${id}=w400`;
+    return /^https?:\/\/|^img\/|^art-\d+$/.test(s) ? s : '';
+  };
+
   const normalize = {
     services: (rows) => rows
       .filter((r) => isShown(r['показывать']) && (r['услуга_ru'] || r['услуга_kk']) && toNum(r['цена_от']) !== null)
@@ -247,7 +260,7 @@
         ru: r['специальность_ru'] || r['специальность_kk'] || '',
         kk: r['специальность_kk'] || r['специальность_ru'] || '',
         exp: toNum(r['стаж_лет']),
-        photo: /^https?:\/\/|^img\/|^art-\d+$/.test((r['фото'] || '').trim()) ? r['фото'].trim() : ''
+        photo: photoSrc(r['фото'])
       })),
     promos: (rows) => rows
       .filter((r) => isShown(r['показывать']) && (r['текст_ru'] || r['текст_kk']))
@@ -476,7 +489,7 @@
   const avatar = (doc) => {
     const art = /^art-(\d+)$/.exec(doc.photo);
     if (art) return portrait(+art[1]);
-    if (doc.photo) return `<img src="${esc(doc.photo)}" alt="${esc(doc.name)}" width="112" height="112" loading="lazy" decoding="async" />`;
+    if (doc.photo) return `<img src="${esc(doc.photo)}" alt="${esc(doc.name)}" width="112" height="112" loading="lazy" decoding="async" referrerpolicy="no-referrer" />`;
     return `<span aria-hidden="true">${esc(initials(doc.name))}</span>`;
   };
   const renderDoctors = (withReveal = true) => {
@@ -489,8 +502,10 @@
         <p class="doctor__role">${esc(doc[lang])}</p>
         ${doc.exp ? `<p class="doctor__exp">${esc(d().exp(doc.exp))}</p>` : ''}
       </li>`).join('');
-    // если фото не загрузилось — показываем инициалы
+    // фото не загрузилось: для Google Диска пробуем второй адрес, потом показываем инициалы
     doctorsEl.querySelectorAll('img').forEach((img) => img.addEventListener('error', () => {
+      const g = /^https:\/\/lh3\.googleusercontent\.com\/d\/([\w-]+)=/.exec(img.src);
+      if (g) { img.src = `https://drive.google.com/thumbnail?id=${g[1]}&sz=w400`; return; }
       const name = img.alt;
       img.replaceWith(Object.assign(document.createElement('span'), { textContent: initials(name) }));
     }));

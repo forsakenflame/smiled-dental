@@ -558,7 +558,7 @@
     filterEl.hidden = !on;
     filterEl.setAttribute('aria-label', n.docs);
     const focused = filterEl.contains(document.activeElement);
-    filterEl.innerHTML = on ? [{ id: '', label: many ? n.allCities : n.all }, ...groups].map((g) => `<label class="chip"><input type="radio" name="docBranch" value="${esc(g.id)}"${g.id === docPick ? ' checked' : ''} /><span>${esc(g.label)}</span></label>`).join('') : '';
+    filterEl.innerHTML = on ? [{ id: '', label: n.any }, ...groups].map((g) => `<label class="chip"><input type="radio" name="docBranch" value="${esc(g.id)}"${g.id === docPick ? ' checked' : ''} /><span>${esc(g.label)}</span></label>`).join('') : '';
     if (focused && on) filterEl.querySelector('input:checked').focus({ preventScroll: true });
     const placeText = (doc) => (everywhere(doc) ? n.all : [...new Set(places.get(doc).map((b) => (many ? b.city : b)[lang]))].join(', '));
     const shown = data.doctors.filter((doc) => !on || everywhere(doc) || places.get(doc).some((b) => !pick || pick.list.includes(b)));
@@ -585,6 +585,10 @@
     docPick = e.target.value;
     renderDoctors(false);
     doctorsEl.scrollLeft = 0;
+    // на телефоне кнопки — лента: выбранная плавно встаёт в середину
+    const on = filterEl.querySelector('input:checked').parentNode;
+    const box = filterEl.getBoundingClientRect(), r = on.getBoundingClientRect();
+    filterEl.scrollTo({ left: filterEl.scrollLeft + r.left - box.left - (box.width - r.width) / 2, behavior: reduceMotion ? 'auto' : 'smooth' });
     if (!reduceMotion && doctorsEl.animate) doctorsEl.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 360, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
     // этот же филиал сразу выбран в записи (город — только если был другой)
     const b = netCities().flatMap((c) => c.branches).find((x) => x.id === docPick || x.city.id === docPick);
@@ -748,9 +752,10 @@
     warm: { label: 'Тёплый', bg: '#fbf5ef', accent: '#b0502f' }
   };
   const SWATCHES = ['#0b7a6a', '#0c549c', '#1f5fbf', '#0e7490', '#6d4bc4', '#c2453a', '#7a5c30', '#2f3b45'];
-  const DEMO_OFF = { on: false, theme: 'mint', color: '', name: '', net: 'one' }; // net: one — один адрес, city — филиалы в городе, cities — разные города
+  const DEMO_OFF = { on: false, theme: 'mint', color: '', name: '', net: 'one' }; // net: one — один адрес, city — все филиалы первого города из таблицы
   let demo = { ...DEMO_OFF };
   try { Object.assign(demo, JSON.parse(localStorage.getItem(DEMO_KEY) || '{}')); } catch (e) {}
+  if (demo.net !== 'one') demo.net = 'city';   // раньше был ещё режим «Разные города»
   if (/[?&]demo\b/.test(location.search)) demo.on = true;
   const saveDemo = () => { try { localStorage.setItem(DEMO_KEY, JSON.stringify(demo)); } catch (e) {} };
 
@@ -792,7 +797,7 @@
     document.querySelectorAll('[data-brand-label]').forEach((el) => el.setAttribute('aria-label', name || 'SmilED'));
     document.querySelectorAll('.logo').forEach((el) => el.classList.toggle('logo--custom', !!name));
     document.querySelectorAll('.logo__letter').forEach((el) => { el.textContent = name ? name.charAt(0).toUpperCase() : ''; });
-    document.title = name ? `${name} — стоматология${demo.net === 'cities' ? '' : ', Астана'}` : baseTitle;
+    document.title = name ? `${name} — стоматология, Астана` : baseTitle;
     // иконка во вкладке — того же цвета и с той же буквой
     const inner = name
       ? `<text x="32" y="44" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="34" fill="#fff">${esc(name.charAt(0).toUpperCase())}</text>`
@@ -856,7 +861,6 @@
       <div class="demo__row">
         <button type="button" class="demo__auto" data-net="one">Один</button>
         <button type="button" class="demo__auto" data-net="city">Несколько</button>
-        <button type="button" class="demo__auto" data-net="cities">Разные города</button>
       </div>
       <div class="demo__foot">
         <button type="button" class="demo__link" data-reset>Сбросить</button>

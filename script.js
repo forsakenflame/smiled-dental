@@ -61,6 +61,12 @@
   try { const saved = localStorage.getItem('lang'); if (saved === 'kk' || saved === 'ru') lang = saved; } catch (e) {}
   const d = () => DYN[lang];
 
+  // выбор филиала (включается в демо-режиме, сам код — ниже, после карты)
+  let branch = null;
+  let renderNet = () => {};
+  const waNumber = () => String((branch && branch.whatsapp) || CFG.whatsapp || '').replace(/\D/g, '');
+  const branchName = () => `${branch.city[lang]}, ${branch[lang]}`;
+
   const i18nEls = [...document.querySelectorAll('[data-i18n]')];
   const ruText = new Map(i18nEls.map((el) => [el, el.innerHTML]));
   const ariaEls = [...document.querySelectorAll('[data-i18n-aria]')];
@@ -547,6 +553,7 @@
     renderPromo();
     renderSelect();
     updateWa();
+    renderNet();
   }
 
   /* ---------- Вопросы (аккордеон) ---------- */
@@ -608,10 +615,11 @@
       '',
       `${w.name}: ${nameInput.value.trim()}`,
       `${w.phone}: ${phone.value}`,
+      ...(branch ? [`${d().net.branch}: ${branchName()} (${branch[lang === 'kk' ? 'addrKk' : 'addrRu']})`] : []),
       `${w.service}: ${svc ? svc[lang] : w.anyService}`,
       `${w.time}: ${d().times[time ? time.value : 'morning']}`
     ].join('\n');
-    const num = String(CFG.whatsapp || '').replace(/\D/g, '');
+    const num = waNumber();
     const url = `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
 
     submitBtn.classList.add('is-loading');
@@ -634,8 +642,8 @@
   const mbar = $('#mbar');
   const mbarWa = $('#mbarWa');
   function updateWa() {
-    const num = String(CFG.whatsapp || '').replace(/\D/g, '');
-    mbarWa.href = `https://wa.me/${num}?text=${encodeURIComponent(d().wa.hello)}`;
+    const hello = d().wa.hello + (branch ? `\n${d().net.branch}: ${branchName()}` : '');
+    mbarWa.href = `https://wa.me/${waNumber()}?text=${encodeURIComponent(hello)}`;
   }
   const nearEnd = new Set();
   const updateMbar = () => {
@@ -665,7 +673,8 @@
     warm: { label: 'Тёплый', bg: '#fbf5ef', accent: '#b0502f' }
   };
   const SWATCHES = ['#0b7a6a', '#0c549c', '#1f5fbf', '#0e7490', '#6d4bc4', '#c2453a', '#7a5c30', '#2f3b45'];
-  let demo = { on: false, theme: 'mint', color: '', name: '' };
+  const DEMO_OFF = { on: false, theme: 'mint', color: '', name: '', net: 'one' }; // net: one — один адрес, city — филиалы в городе, cities — разные города
+  let demo = { ...DEMO_OFF };
   try { Object.assign(demo, JSON.parse(localStorage.getItem(DEMO_KEY) || '{}')); } catch (e) {}
   if (/[?&]demo\b/.test(location.search)) demo.on = true;
   const saveDemo = () => { try { localStorage.setItem(DEMO_KEY, JSON.stringify(demo)); } catch (e) {} };
@@ -708,13 +717,14 @@
     document.querySelectorAll('[data-brand-label]').forEach((el) => el.setAttribute('aria-label', name || 'SmilED'));
     document.querySelectorAll('.logo').forEach((el) => el.classList.toggle('logo--custom', !!name));
     document.querySelectorAll('.logo__letter').forEach((el) => { el.textContent = name ? name.charAt(0).toUpperCase() : ''; });
-    document.title = name ? `${name} — стоматология, Астана` : baseTitle;
+    document.title = name ? `${name} — стоматология${demo.net === 'cities' ? '' : ', Астана'}` : baseTitle;
     // иконка во вкладке — того же цвета и с той же буквой
     const inner = name
       ? `<text x="32" y="44" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="34" fill="#fff">${esc(name.charAt(0).toUpperCase())}</text>`
       : '<path d="M17 19H47M17 19V27M32 19V27M47 19V27" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M17 34H47A15 15 0 0 1 17 34Z" fill="#fff"/>';
     favicon.href = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="${accent}"/>${inner}</svg>`);
     if (panel) syncPanel();
+    renderNet();
   };
 
   let panel = null;
@@ -722,6 +732,7 @@
   const syncPanel = () => {
     panel.querySelector('#demoName').value = demo.name;
     panel.querySelectorAll('[data-theme-btn]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeBtn === demo.theme)));
+    panel.querySelectorAll('[data-net]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.net === demo.net)));
     const cur = (demo.color || '').toLowerCase();
     panel.querySelectorAll('[data-color]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.color === cur)));
     panel.querySelector('[data-color-reset]').setAttribute('aria-pressed', String(!cur));
@@ -766,6 +777,12 @@
         <label class="demo__pick" title="Свой цвет"><input type="color" id="demoPicker" aria-label="Свой цвет" /><span>+</span></label>
         <input class="demo__input demo__hex" id="demoHex" type="text" maxlength="9" placeholder="#0c549c" aria-label="Код цвета" autocomplete="off" autocapitalize="off" spellcheck="false" />
       </div>
+      <p class="demo__label">Филиалы</p>
+      <div class="demo__row">
+        <button type="button" class="demo__auto" data-net="one">Один</button>
+        <button type="button" class="demo__auto" data-net="city">Несколько</button>
+        <button type="button" class="demo__auto" data-net="cities">Разные города</button>
+      </div>
       <div class="demo__foot">
         <button type="button" class="demo__link" data-reset>Сбросить</button>
         <button type="button" class="demo__link" data-exit>Выйти из демо</button>
@@ -779,12 +796,14 @@
     panel.addEventListener('click', (e) => {
       const t = e.target.closest('[data-theme-btn]');
       const c = e.target.closest('[data-color]');
+      const n = e.target.closest('[data-net]');
       if (t) { demo.theme = t.dataset.themeBtn; demo.color = ''; }
       else if (c) demo.color = c.dataset.color;
+      else if (n) demo.net = n.dataset.net;
       else if (e.target.closest('[data-color-reset]')) demo.color = '';
-      else if (e.target.closest('[data-reset]')) demo = { on: true, theme: 'mint', color: '', name: '' };
+      else if (e.target.closest('[data-reset]')) demo = { ...DEMO_OFF, on: true };
       else if (e.target.closest('[data-exit]')) {
-        demo = { on: false, theme: 'mint', color: '', name: '' };
+        demo = { ...DEMO_OFF };
         saveDemo(); applyDemo(); panel.remove(); fab.remove(); panel = null; fab = null;
         history.replaceState(null, '', location.pathname);
         return;
@@ -821,11 +840,19 @@
   /* ---------- Карта в блоке «Запись» ---------- */
   const mapEl = $('#map');
   let setMapTitle = () => {};
+  let setMapPoint = () => {};
   if (mapEl) {
     const M = CFG.map || {};
     const frame = $('#mapFrame');
     const lat = +M.lat || 51.0966, lon = +M.lon || 71.4262, zoom = +M.zoom || 16;
     const firm = String(M.firm2gis || '').replace(/\D/g, '');
+    // карта OpenStreetMap вокруг точки и ссылка на ту же точку в 2ГИС
+    const osm = (la, lo, city = 'astana') => {
+      const k = Math.pow(2, 16 - zoom), dx = 0.009 * k, dy = 0.0028 * k;
+      const bbox = [lo - dx, la - dy, lo + dx, la + dy].map((n) => n.toFixed(5)).join('%2C');
+      src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik`;
+      $('#mapOpen').href = `https://2gis.kz/${city}?m=${lo}%2C${la}%2F${zoom}`;
+    };
     let src;
     if (firm) {
       // настоящая карта 2ГИС с карточкой клиники
@@ -835,21 +862,40 @@
     } else {
       // демо: OpenStreetMap, перекрашенная под цвет сайта, и наш значок по центру
       mapEl.classList.add('map--osm');
-      const k = Math.pow(2, 16 - zoom), dx = 0.009 * k, dy = 0.0028 * k;
-      const bbox = [lon - dx, lat - dy, lon + dx, lat + dy].map((n) => n.toFixed(5)).join('%2C');
-      src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik`;
-      $('#mapOpen').href = `https://2gis.kz/astana?m=${lon}%2C${lat}%2F${zoom}`;
+      osm(lat, lon);
     }
     let iframe = null;
     setMapTitle = () => { if (iframe) iframe.title = d().mapTitle; };
+    let mapStarted = false;
     const loadMap = () => {
+      mapStarted = true;
+      const old = [...frame.children];
       iframe = document.createElement('iframe');
       iframe.src = src;
       iframe.loading = 'lazy';
       iframe.referrerPolicy = 'no-referrer-when-downgrade';
       setMapTitle();
-      iframe.addEventListener('load', () => iframe.classList.add('is-loaded'));
-      frame.appendChild(iframe);
+      const fresh = iframe;
+      // новая карта проявляется поверх старой, потом старая убирается
+      fresh.addEventListener('load', () => {
+        // улицы дорисовываются чуть позже самой карты — старую держим ещё мгновение
+        setTimeout(() => {
+          fresh.classList.add('is-loaded');
+          setTimeout(() => old.forEach((f) => f.remove()), 900);
+        }, old.length ? 900 : 0);
+      });
+      frame.appendChild(fresh);
+    };
+    // другой филиал: новый iframe, а не смена src — чтобы не засорять кнопку «Назад»
+    setMapPoint = (b) => {
+      if (firm) return;
+      const before = src;
+      if (b) osm(b.lat, b.lon, b.city.id); else osm(lat, lon);
+      if (src === before || !mapStarted) return;
+      loadMap();
+      if (reduceMotion || !mapEl.classList.contains('is-in')) return;
+      const pin = mapEl.querySelector('.map__pin');
+      if (pin.animate) pin.animate([{ opacity: 0, transform: 'translate(14px, -14px)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.34, 1.56, .64, 1)' });
     };
     if ('IntersectionObserver' in window) {
       const lazy = new IntersectionObserver((es) => {
@@ -868,6 +914,90 @@
     if (window.matchMedia('(hover: hover)').matches) mapEl.addEventListener('mouseleave', () => live(false));
     document.addEventListener('pointerdown', (e) => { if (!mapEl.contains(e.target)) live(false); });
   }
+
+  /* ---------- Выбор города и филиала (демо-режим) ----------
+     Филиал меняет адрес, часы, телефон, карту и текст заявки в WhatsApp. */
+  const netEl = $('#net');
+  const contactsEl = $('#contacts');
+  const formBranchEl = $('#formBranch');
+  const cPhone = $('#cPhone');
+  const basePhone = cPhone.textContent;
+  const addrEl = document.querySelector('[data-i18n="c.address"]');
+  const hoursEl = document.querySelector('[data-i18n="c.hours"]');
+  const chipEl = document.querySelector('[data-i18n="hero.c2"]');
+  const NET = window.SMILED_NETWORK || [];
+  let netKey = '';
+
+  const netCities = () => {
+    const list = demo.net === 'cities' ? NET : demo.net === 'city' ? NET.slice(0, 1) : [];
+    return list.map((c) => ({ ...c, branches: c.branches.filter((b) => demo.net === 'city' || b.main).map((b) => ({ ...b, city: c })) }));
+  };
+  // контакты, карта, подсказка в форме — под выбранный филиал (или как было, если филиал один)
+  const fillBranch = () => {
+    const base = (el) => (lang === 'kk' && KK[el.dataset.i18n]) || ruText.get(el);
+    const n = d().net;
+    if (branch) {
+      const addr = `${branch.city[lang]}, ${branch[lang === 'kk' ? 'addrKk' : 'addrRu']}`;
+      addrEl.innerHTML = `${esc(addr)} <small>${esc(n.fake)}</small>`;
+      hoursEl.textContent = n.hours[branch.hours];
+      formBranchEl.innerHTML = `<span>${esc(n.branch)}</span><b>${esc(branchName())}</b>`;
+    } else {
+      addrEl.innerHTML = base(addrEl);
+      hoursEl.innerHTML = base(hoursEl);
+    }
+    formBranchEl.hidden = !branch;
+    cPhone.textContent = branch ? branch.phone : basePhone;
+    cPhone.href = 'tel:+' + cPhone.textContent.replace(/\D/g, '');
+    updateWa();
+    setMapPoint(branch);
+  };
+  const pickBranch = (b) => {
+    branch = b;
+    fillBranch();
+    if (reduceMotion || !contactsEl.animate) return;
+    [contactsEl, formBranchEl].forEach((el) => el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }));
+  };
+  const branchCards = (city) => city.branches.map((b, i) => `
+    <label class="net__card"><input type="radio" name="netBranch" value="${i}"${branch && branch.phone === b.phone ? ' checked' : ''} />
+      <span><b>${esc(b[lang])}</b><small>${esc(d().net.hours[b.hours]).replace(/[\d:]+–[\d:]+/, '<span>$&</span>')}</small></span></label>`).join('');
+
+  renderNet = () => {
+    const cities = netCities();
+    const key = demo.net + lang;
+    if (key === netKey) return;   // цвет или название поменяли — филиалы не трогаем
+    const hadNet = !netEl.hidden;
+    netKey = key;
+    netEl.hidden = !cities.length;
+    if (!cities.length) {
+      branch = null;
+      netEl.innerHTML = '';
+      if (hadNet) chipEl.innerHTML = (lang === 'kk' && KK['hero.c2']) || ruText.get(chipEl);
+      fillBranch();
+      return;
+    }
+    // тот же филиал остаётся выбранным при смене языка
+    const all = cities.flatMap((c) => c.branches);
+    branch = all.find((b) => branch && b.phone === branch.phone) || all[0];
+    const n = d().net;
+    chipEl.textContent = cities.length > 1 ? n.many(all.length, cities.length) : n.one(all.length, cities[0][lang === 'kk' ? 'inKk' : 'inRu']);
+    const city = cities.find((c) => c.id === branch.city.id);
+    netEl.innerHTML = `<p class="net__title" id="netTitle">${esc(n.title)}</p>
+      ${cities.length > 1 ? `<div class="chips net__cities" role="radiogroup" aria-label="${esc(n.city)}">${cities.map((c) => `<label class="chip"><input type="radio" name="netCity" value="${c.id}"${c === city ? ' checked' : ''} /><span>${esc(c[lang])}</span></label>`).join('')}</div>` : ''}
+      <div class="net__list" role="radiogroup" aria-labelledby="netTitle">${branchCards(city)}</div>`;
+    fillBranch();
+  };
+  netEl.addEventListener('change', (e) => {
+    const cities = netCities();
+    if (e.target.name === 'netCity') {
+      const city = cities.find((c) => c.id === e.target.value);
+      pickBranch(city.branches[0]);
+      const list = netEl.querySelector('.net__list');
+      list.innerHTML = branchCards(city);
+      if (!reduceMotion && list.animate) list.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+    } else if (e.target.name === 'netBranch') {
+      pickBranch(cities.find((c) => c.id === branch.city.id).branches[+e.target.value]);
+    }
+  });
 
   /* ---------- Прокрутка: шаги визита и зуб ---------- */
   const stepsEl = $('.steps');

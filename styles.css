@@ -952,6 +952,59 @@ input, select, textarea { caret-color: var(--accent); }
 .contacts .icon { color: var(--accent); margin-top: 2px; }
 .contacts small { color: var(--ink-soft); font-size: 13px; }
 
+/* Выбор города и филиала (демо-режим) */
+.net { margin-top: 28px; }
+.net[hidden], .form__branch[hidden] { display: none; }
+.net__title { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+.net__cities { margin-bottom: 12px; }
+.net__cities .chip span { background: var(--surface); }
+@media (max-width: 420px) {
+  .net__cities { gap: 6px; }
+  .net__cities .chip span { padding: 0 14px; }
+}
+.net__list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.net__card { position: relative; display: block; cursor: pointer; min-width: 0; }
+.net__card input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.net__card > span {
+  display: grid;
+  gap: 2px;
+  height: 100%;
+  min-height: 64px;
+  align-content: center;
+  padding: 11px 14px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  line-height: 1.3;
+  transition: box-shadow 0.16s var(--ease), background-color 0.16s var(--ease), transform 0.16s var(--ease);
+}
+.net__card b { font-size: 16px; font-weight: 600; }
+.net__card small { font-size: 13px; color: var(--ink-soft); }
+.net__card small span { white-space: nowrap; }
+.net__card input:checked + span { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.net__card input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.net__card:active > span { transform: scale(0.98); }
+@media (hover: hover) {
+  .net__card:hover input:not(:checked) + span { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent); }
+  .net__cities .chip:hover input:not(:checked) + span { background: var(--accent-soft); }
+}
+/* «условный адрес» — своей строкой: высота не скачет от длины улицы */
+.net:not([hidden]) + .contacts { margin-top: 22px; }
+.net:not([hidden]) + .contacts small { display: block; }
+.form__branch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.form__branch span { color: var(--ink-soft); }
+.form__branch b { font-weight: 600; }
+
 /* Карта: в демо — OpenStreetMap, перекрашенная в цвет сайта; с номером 2ГИС — карта 2ГИС */
 .map {
   position: relative;
@@ -1217,7 +1270,7 @@ fieldset.field legend { margin-bottom: 8px; }
   transition: opacity 0.25s var(--ease), transform 0.35s var(--ease), visibility 0s 0.35s;
 }
 .demo.is-open { opacity: 1; visibility: visible; transform: none; transition: opacity 0.25s var(--ease), transform 0.35s var(--ease); }
-.mbar-on .demo { bottom: calc(150px + env(safe-area-inset-bottom)); }
+.mbar-on .demo { bottom: calc(150px + env(safe-area-inset-bottom)); max-height: calc(100svh - 170px); }
 .demo__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 16px; }
 .demo__close { width: 36px; height: 36px; border-radius: 50%; font-size: 22px; line-height: 1; color: #4d6a65; }
 .demo__label { display: block; margin: 14px 0 8px; font-size: 13px; font-weight: 600; color: #4d6a65; }

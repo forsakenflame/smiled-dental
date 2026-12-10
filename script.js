@@ -64,7 +64,9 @@
   // выбор филиала (включается в демо-режиме, сам код — ниже, после карты)
   let branch = null;
   let renderNet = () => {};
-  const waNumber = () => String((branch && branch.whatsapp) || CFG.whatsapp || '').replace(/\D/g, '');
+  // 8701… и 701… тоже понимаем: WhatsApp нужен номер, который начинается с 7
+  const digits = (v) => { const n = String(v || '').replace(/\D/g, ''); return n.length === 11 && n[0] === '8' ? '7' + n.slice(1) : n.length === 10 ? '7' + n : n; };
+  const waNumber = () => digits((branch && branch.whatsapp) || CFG.whatsapp);
   const branchName = () => `${branch.city[lang]}, ${branch[lang]}`;
 
   const i18nEls = [...document.querySelectorAll('[data-i18n]')];
@@ -193,6 +195,13 @@
     if (/^фото/.test(s)) return 'фото';
     if (/^текст/.test(s)) return 'текст' + l;
     if (/^(до|действует)/.test(s)) return 'до';
+    if (/^город/.test(s)) return 'город' + l;
+    if (/^филиал/.test(s)) return 'филиал' + l;
+    if (/^адрес/.test(s)) return 'адрес' + l;
+    if (/^часы/.test(s)) return 'часы' + l;
+    if (/^телефон/.test(s)) return 'телефон';
+    if (/^(whats|ватс)/.test(s)) return 'whatsapp';
+    if (/^(точка|карта|координат)/.test(s)) return 'точка';
     return s;
   };
   const parseCSV = (text) => {
@@ -249,6 +258,23 @@
     return /^https?:\/\/|^img\/|^art-\d+$/.test(s) ? s : '';
   };
 
+  // Точка на карте: «51.0966, 71.4262» (так копирует Google Карта) или ссылка 2ГИС (там сначала долгота).
+  const parsePoint = (v) => {
+    let s = String(v || '').trim();
+    try { s = decodeURIComponent(s); } catch (e) {}
+    const link = /^https?:/.test(s);
+    const m = link ? (s.match(/[?&]m=(\d+\.\d+),(\d+\.\d+)/) || s.match(/(\d+\.\d+),(\d+\.\d+)/)) : s.match(/(\d+\.\d+)[\s,;]+(\d+\.\d+)/);
+    if (!m) return null;
+    let [lat, lon] = link ? [+m[2], +m[1]] : [+m[1], +m[2]];
+    if (lat > 56 && lon < 56) [lat, lon] = [lon, lat];   // широта Казахстана — от 40 до 56
+    return { lat, lon };
+  };
+  const prettyPhone = (v) => {
+    const n = digits(v);
+    return n.length === 11 ? `+${n[0]} (${n.slice(1, 4)}) ${n.slice(4, 7)}-${n.slice(7, 9)}-${n.slice(9)}` : String(v || '').trim();
+  };
+  const low = (v) => String(v || '').trim().toLowerCase().replace(/ё/g, 'е');
+
   const normalize = {
     services: (rows) => rows
       .filter((r) => isShown(r['показывать']) && (r['услуга_ru'] || r['услуга_kk']) && toNum(r['цена_от']) !== null)
@@ -266,15 +292,24 @@
         ru: r['специальность_ru'] || r['специальность_kk'] || '',
         kk: r['специальность_kk'] || r['специальность_ru'] || '',
         exp: toNum(r['стаж_лет']),
-        photo: photoSrc(r['фото'])
+        photo: photoSrc(r['фото']),
+        // «Левый берег, Сарыарка»; пусто или «Все» = принимает везде
+        places: low(r['филиал_ru']).split(/[,;\n]/).map(low).filter((p) => p && !/^(все|барлы)/.test(p))
       })),
+    branches: (rows) => rows
+      .filter((r) => isShown(r['показывать']) && (r['филиал_ru'] || r['филиал_kk']) && (r['город_ru'] || r['город_kk']))
+      .map((r) => {
+        const two = (k) => ({ ru: r[k + '_ru'] || r[k + '_kk'] || '', kk: r[k + '_kk'] || r[k + '_ru'] || '' });
+        const name = two('филиал'), city = two('город');
+        return { id: low(city.ru) + '/' + low(name.ru), ...name, city, addr: two('адрес'), hours: two('часы'), phone: prettyPhone(r['телефон']), whatsapp: r['whatsapp'] || '', point: parsePoint(r['точка']) };
+      }),
     promos: (rows) => rows
       .filter((r) => isShown(r['показывать']) && (r['текст_ru'] || r['текст_kk']))
       .map((r) => ({ ru: r['текст_ru'] || r['текст_kk'], kk: r['текст_kk'] || r['текст_ru'], until: parseDate(r['до']) }))
       .filter((p) => !p.until || p.until >= new Date())
   };
 
-  const data = { services: [], doctors: [], promos: [] };
+  const data = { services: [], doctors: [], promos: [], branches: [] };
   const load = (key, text) => {
     if (/^\s*</.test(text || '')) return false; // вместо таблицы пришла страница (ошибка или вход в Google)
     const list = normalize[key](parseCSV(text));
@@ -286,7 +321,7 @@
   // 1) сразу — последние сохранённые данные или запасные, чтобы сайт не ждал сеть
   Object.keys(normalize).forEach((key) => {
     let cached = null;
-    try { cached = localStorage.getItem('smiled:' + key); } catch (e) {}
+    try { if (!CFG.local) cached = localStorage.getItem('smiled:' + key); } catch (e) {}
     if (!(cached && load(key, cached))) load(key, FALLBACK[key]);
   });
 
@@ -302,12 +337,13 @@
     if (!url || !normalize[key]) return;
     fetchText(url).then((text) => {
       let cached = null;
-      try { cached = localStorage.getItem('smiled:' + key); } catch (e) {}
+      try { if (!CFG.local) cached = localStorage.getItem('smiled:' + key); } catch (e) {}
       if (text === cached || !load(key, text)) return;
-      try { localStorage.setItem('smiled:' + key, text); } catch (e) {}
+      try { if (!CFG.local) localStorage.setItem('smiled:' + key, text); } catch (e) {}
       if (key === 'services') { renderTabs(); renderPrices(false); lockPricesHeight(); renderSelect(); }
       if (key === 'doctors') renderDoctors(false);
       if (key === 'promos') renderPromo();
+      if (key === 'branches') { renderNet(true); renderDoctors(false); }
     }).catch(() => { /* нет сети или таблица недоступна — остаёмся на текущих данных */ });
   });
 
@@ -498,15 +534,43 @@
     if (doc.photo) return `<img src="${esc(doc.photo)}" alt="${esc(doc.name)}" width="112" height="112" loading="lazy" decoding="async" referrerpolicy="no-referrer" />`;
     return `<span aria-hidden="true">${esc(initials(doc.name))}</span>`;
   };
+  /* Врачи по филиалам. Филиалы одного города — кнопка на каждый филиал;
+     разные города — кнопка на каждый город. Кнопок нет, если в таблице
+     никто из врачей не привязан к филиалу. */
+  const filterEl = $('#doctorsFilter');
+  let docPick = '';
+  const worksAt = (doc, b) => doc.places.some((p) => p === low(b.ru) || p === low(b.kk) || p === low(b.city.ru) || p === low(b.city.kk));
   const renderDoctors = (withReveal = true) => {
-    doctorsEl.innerHTML = data.doctors.map((doc, i) => `
+    const cities = netCities();
+    const all = cities.flatMap((c) => c.branches);
+    const many = cities.length > 1;
+    const places = new Map(data.doctors.map((doc) => [doc, all.filter((b) => worksAt(doc, b))]));
+    // опечатка в названии филиала не прячет врача: такой показывается везде
+    const known = new Set(data.branches.flatMap((b) => [b.ru, b.kk, b.city.ru, b.city.kk].map(low)));
+    const everywhere = (doc) => !doc.places.some((p) => known.has(p));
+    const bound = all.length > 1 && data.doctors.some((doc) => places.get(doc).length);
+    const groups = !bound ? [] : (many ? cities.map((c) => ({ id: c.id, label: c[lang], list: c.branches })) : all.map((b) => ({ id: b.id, label: b[lang], list: [b] })))
+      .filter((g) => data.doctors.some((doc) => everywhere(doc) || places.get(doc).some((b) => g.list.includes(b))));
+    const on = groups.length > 1;   // выбирать не из чего — кнопок нет
+    const pick = on ? groups.find((g) => g.id === docPick) : null;
+    if (!pick) docPick = '';
+    const n = d().net;
+    filterEl.hidden = !on;
+    filterEl.setAttribute('aria-label', n.docs);
+    const focused = filterEl.contains(document.activeElement);
+    filterEl.innerHTML = on ? [{ id: '', label: many ? n.allCities : n.all }, ...groups].map((g) => `<label class="chip"><input type="radio" name="docBranch" value="${esc(g.id)}"${g.id === docPick ? ' checked' : ''} /><span>${esc(g.label)}</span></label>`).join('') : '';
+    if (focused && on) filterEl.querySelector('input:checked').focus({ preventScroll: true });
+    const placeText = (doc) => (everywhere(doc) ? n.all : [...new Set(places.get(doc).map((b) => (many ? b.city : b)[lang]))].join(', '));
+    const shown = data.doctors.filter((doc) => !on || everywhere(doc) || places.get(doc).some((b) => !pick || pick.list.includes(b)));
+    doctorsEl.innerHTML = shown.map((doc, i) => `
       <li class="doctor${withReveal ? ' reveal' : ''}">
-        <div class="doctor__photo" style="--h:${HUES[i % HUES.length]}">
+        <div class="doctor__photo" style="--h:${HUES[data.doctors.indexOf(doc) % HUES.length]}">
           ${avatar(doc)}
         </div>
         <p class="doctor__name">${esc(doc.name)}</p>
         <p class="doctor__role">${esc(doc[lang])}</p>
         ${doc.exp ? `<p class="doctor__exp">${esc(d().exp(doc.exp))}</p>` : ''}
+        ${on ? `<p class="doctor__place">${esc(placeText(doc))}</p>` : ''}
       </li>`).join('');
     // фото не загрузилось: для Google Диска пробуем второй адрес, потом показываем инициалы
     doctorsEl.querySelectorAll('img').forEach((img) => img.addEventListener('error', () => {
@@ -517,6 +581,15 @@
     }));
     if (withReveal) observeReveal(doctorsEl);
   };
+  filterEl.addEventListener('change', (e) => {
+    docPick = e.target.value;
+    renderDoctors(false);
+    doctorsEl.scrollLeft = 0;
+    if (!reduceMotion && doctorsEl.animate) doctorsEl.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 360, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+    // этот же филиал сразу выбран в записи (город — только если был другой)
+    const b = netCities().flatMap((c) => c.branches).find((x) => x.id === docPick || x.city.id === docPick);
+    if (b && branch && branch.id !== docPick && branch.city.id !== docPick) { branch = b; renderNet(true); }
+  });
 
   /* ---------- Акция ---------- */
   const promoEl = $('#promo');
@@ -575,11 +648,13 @@
   phone.addEventListener('input', () => {
     let v = phone.value.replace(/\D/g, '');
     if (v.startsWith('8')) v = '7' + v.slice(1);
-    if (v && !v.startsWith('7')) v = '7' + v;
+    // «701…» — набрали без +7; «7771234567» — вставили целиком без +7
+    const bare = v.length === 10 && !phone.value.includes('+');
+    if (v && (!v.startsWith('7') || /^7[0-6]/.test(v) || bare)) v = '7' + v;
     v = v.slice(0, 11);
     let out = v ? '+7' : '';
     if (v.length > 1) out += ' (' + v.slice(1, 4);
-    if (v.length >= 4) out += ')';
+    if (v.length > 4) out += ')';
     if (v.length > 4) out += ' ' + v.slice(4, 7);
     if (v.length > 7) out += '-' + v.slice(7, 9);
     if (v.length > 9) out += '-' + v.slice(9, 11);
@@ -615,7 +690,7 @@
       '',
       `${w.name}: ${nameInput.value.trim()}`,
       `${w.phone}: ${phone.value}`,
-      ...(branch ? [`${d().net.branch}: ${branchName()} (${branch[lang === 'kk' ? 'addrKk' : 'addrRu']})`] : []),
+      ...(branch ? [`${d().net.branch}: ${branchName()} (${branch.addr[lang]})`] : []),
       `${w.service}: ${svc ? svc[lang] : w.anyService}`,
       `${w.time}: ${d().times[time ? time.value : 'morning']}`
     ].join('\n');
@@ -724,7 +799,7 @@
       : '<path d="M17 19H47M17 19V27M32 19V27M47 19V27" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M17 34H47A15 15 0 0 1 17 34Z" fill="#fff"/>';
     favicon.href = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="${accent}"/>${inner}</svg>`);
     if (panel) syncPanel();
-    renderNet();
+    if (renderNet()) renderDoctors(false);
   };
 
   let panel = null;
@@ -847,11 +922,11 @@
     const lat = +M.lat || 51.0966, lon = +M.lon || 71.4262, zoom = +M.zoom || 16;
     const firm = String(M.firm2gis || '').replace(/\D/g, '');
     // карта OpenStreetMap вокруг точки и ссылка на ту же точку в 2ГИС
-    const osm = (la, lo, city = 'astana') => {
+    const osm = (la, lo, slug = 'astana') => {
       const k = Math.pow(2, 16 - zoom), dx = 0.009 * k, dy = 0.0028 * k;
       const bbox = [lo - dx, la - dy, lo + dx, la + dy].map((n) => n.toFixed(5)).join('%2C');
       src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik`;
-      $('#mapOpen').href = `https://2gis.kz/${city}?m=${lo}%2C${la}%2F${zoom}`;
+      $('#mapOpen').href = slug ? `https://2gis.kz/${slug}?m=${lo}%2C${la}%2F${zoom}` : `https://2gis.kz/geo/${lo}%2C${la}`;
     };
     let src;
     if (firm) {
@@ -890,7 +965,9 @@
     setMapPoint = (b) => {
       if (firm) return;
       const before = src;
-      if (b) osm(b.lat, b.lon, b.city.id); else osm(lat, lon);
+      mapEl.hidden = !!b && !b.point;   // в таблице нет точки — чужую карту не показываем
+      if (mapEl.hidden) return;
+      if (b) osm(b.point.lat, b.point.lon, b.city.slug || ''); else osm(lat, lon);
       if (src === before || !mapStarted) return;
       loadMap();
       if (reduceMotion || !mapEl.classList.contains('is-in')) return;
@@ -925,21 +1002,30 @@
   const addrEl = document.querySelector('[data-i18n="c.address"]');
   const hoursEl = document.querySelector('[data-i18n="c.hours"]');
   const chipEl = document.querySelector('[data-i18n="hero.c2"]');
-  const NET = window.SMILED_NETWORK || [];
   let netKey = '';
 
-  const netCities = () => {
-    const list = demo.net === 'cities' ? NET : demo.net === 'city' ? NET.slice(0, 1) : [];
-    return list.map((c) => ({ ...c, branches: c.branches.filter((b) => demo.net === 'city' || b.main).map((b) => ({ ...b, city: c })) }));
-  };
+  // строки листа «Филиалы» → города с филиалами (по порядку в таблице)
+  function netCities() {
+    const mode = demo.net !== 'one' ? demo.net : CFG.network || 'one';
+    if (mode === 'one') return [];
+    const cities = [];
+    data.branches.forEach((b) => {
+      const id = low(b.city.ru);
+      let c = cities.find((x) => x.id === id);
+      if (!c) cities.push(c = { ...(window.SMILED_CITIES || {})[id], id, ...b.city, branches: [] });
+      c.branches.push({ ...b, city: c });
+    });
+    if (mode === 'city') return cities.slice(0, 1);
+    return cities;
+  }
   // контакты, карта, подсказка в форме — под выбранный филиал (или как было, если филиал один)
   const fillBranch = () => {
     const base = (el) => (lang === 'kk' && KK[el.dataset.i18n]) || ruText.get(el);
     const n = d().net;
     if (branch) {
-      const addr = `${branch.city[lang]}, ${branch[lang === 'kk' ? 'addrKk' : 'addrRu']}`;
-      addrEl.innerHTML = `${esc(addr)} <small>${esc(n.fake)}</small>`;
-      hoursEl.textContent = n.hours[branch.hours];
+      const addr = [branch.city[lang], branch.addr[lang]].filter(Boolean).join(', ');
+      addrEl.innerHTML = esc(addr) + (demo.net !== 'one' ? ` <small>${esc(n.fake)}</small>` : '');
+      hoursEl.textContent = branch.hours[lang];
       formBranchEl.innerHTML = `<span>${esc(n.branch)}</span><b>${esc(branchName())}</b>`;
     } else {
       addrEl.innerHTML = base(addrEl);
@@ -947,6 +1033,9 @@
     }
     formBranchEl.hidden = !branch;
     cPhone.textContent = branch ? branch.phone : basePhone;
+    // незаполненные в таблице часы и телефон просто не показываем
+    hoursEl.closest('li').hidden = !!branch && !branch.hours[lang];
+    cPhone.closest('li').hidden = !!branch && !branch.phone;
     cPhone.href = 'tel:+' + cPhone.textContent.replace(/\D/g, '');
     updateWa();
     setMapPoint(branch);
@@ -958,13 +1047,13 @@
     [contactsEl, formBranchEl].forEach((el) => el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }));
   };
   const branchCards = (city) => city.branches.map((b, i) => `
-    <label class="net__card"><input type="radio" name="netBranch" value="${i}"${branch && branch.phone === b.phone ? ' checked' : ''} />
-      <span><b>${esc(b[lang])}</b><small>${esc(d().net.hours[b.hours]).replace(/[\d:]+–[\d:]+/, '<span>$&</span>')}</small></span></label>`).join('');
+    <label class="net__card"><input type="radio" name="netBranch" value="${i}"${branch && branch.id === b.id ? ' checked' : ''} />
+      <span><b>${esc(b[lang])}</b><small>${esc(b.hours[lang]).replace(/[\d:]+–[\d:]+/, '<span>$&</span>')}</small></span></label>`).join('');
 
-  renderNet = () => {
+  renderNet = (force) => {
     const cities = netCities();
     const key = demo.net + lang;
-    if (key === netKey) return;   // цвет или название поменяли — филиалы не трогаем
+    if (key === netKey && !force) return false;   // цвет или название поменяли — филиалы не трогаем
     const hadNet = !netEl.hidden;
     netKey = key;
     netEl.hidden = !cities.length;
@@ -973,18 +1062,20 @@
       netEl.innerHTML = '';
       if (hadNet) chipEl.innerHTML = (lang === 'kk' && KK['hero.c2']) || ruText.get(chipEl);
       fillBranch();
-      return;
+      return true;
     }
     // тот же филиал остаётся выбранным при смене языка
     const all = cities.flatMap((c) => c.branches);
-    branch = all.find((b) => branch && b.phone === branch.phone) || all[0];
+    netEl.hidden = all.length < 2;   // филиал один — выбирать нечего, просто показываем его адрес
+    branch = all.find((b) => branch && b.id === branch.id) || all[0];
     const n = d().net;
-    chipEl.textContent = cities.length > 1 ? n.many(all.length, cities.length) : n.one(all.length, cities[0][lang === 'kk' ? 'inKk' : 'inRu']);
+    chipEl.textContent = cities.length > 1 ? n.many(all.length, cities.length) : n.one(all.length, cities[0][lang === 'kk' ? 'inKk' : 'inRu'] || '').trim();
     const city = cities.find((c) => c.id === branch.city.id);
     netEl.innerHTML = `<p class="net__title" id="netTitle">${esc(n.title)}</p>
       ${cities.length > 1 ? `<div class="chips net__cities" role="radiogroup" aria-label="${esc(n.city)}">${cities.map((c) => `<label class="chip"><input type="radio" name="netCity" value="${c.id}"${c === city ? ' checked' : ''} /><span>${esc(c[lang])}</span></label>`).join('')}</div>` : ''}
       <div class="net__list" role="radiogroup" aria-labelledby="netTitle">${branchCards(city)}</div>`;
     fillBranch();
+    return true;
   };
   netEl.addEventListener('change', (e) => {
     const cities = netCities();

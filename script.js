@@ -1046,30 +1046,56 @@
   if (document.fonts) document.fonts.ready.then(() => { measureSteps(); requestFx(); });
 
   /* ---------- Зуб, который можно крутить ----------
-     Толщина — стопка тонких слоёв между передней и задней стороной.
+     Сам зуб — настоящая 3D-фигура из tooth.js.
      Тянешь вбок — крутится, отпускаешь — докручивается по инерции и
      встаёт лицом вперёд. Просто нажать — делает оборот. */
   const toothEl = $('.tooth');
   const spinEl = $('#toothSpin');
   if (toothEl && spinEl) {
-    const LAYERS = 26;
-    const path = spinEl.dataset.d;
-    let layersHtml = '';
-    for (let i = 0; i < LAYERS; i++) {
-      const k = i / (LAYERS - 1) - 0.5;              // −0.5 (зад) … 0.5 (перед)
-      const round = Math.cos(Math.PI * k);            // 1 в середине, 0 у краёв
-      const scale = 0.94 + 0.06 * round;              // «бочонок»: середина чуть шире
-      const tint = (6 + 14 * round).toFixed(1);       // середина темнее — даёт объём
-      // слой — обычный блок с картинкой внутри: Safari не умеет ставить сами SVG в 3D
-      layersHtml += `<div class="tooth__layer" style="transform:translateZ(calc(var(--d) * ${k.toFixed(3)})) scale(${scale.toFixed(3)})"><svg viewBox="0 0 200 220"><path d="${path}" style="fill:color-mix(in srgb, var(--accent) ${tint}%, #e9efed)"/></svg></div>`;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'tooth__canvas';
+    let tooth3d = null;
+    spinEl.appendChild(canvas);
+    try { tooth3d = window.makeTooth ? window.makeTooth(canvas, spinEl.dataset.d) : null; } catch (err) {}
+    let accentRgb = [0.04, 0.48, 0.42];
+    if (tooth3d) {
+      toothEl.classList.add('tooth--3d');
+      const readAccent = () => {
+        const m = getComputedStyle(canvas).color.match(/[\d.]+/g);   // у canvas color: var(--accent)
+        if (m) accentRgb = m.slice(0, 3).map((v) => v / 255);
+      };
+      readAccent();
+      // цвет клиники поменяли в демо-панели — перекрашиваем тени зуба
+      new MutationObserver(() => { readAccent(); render(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme'] });
+      tooth3d.resize();
+      window.addEventListener('resize', tooth3d.resize);
+    } else {
+      // запасной вариант без видеокарты: стопка тонких слоёв
+      canvas.remove();
+      const LAYERS = 26;
+      const path = spinEl.dataset.d;
+      let layersHtml = '';
+      for (let i = 0; i < LAYERS; i++) {
+        const k = i / (LAYERS - 1) - 0.5;              // −0.5 (зад) … 0.5 (перед)
+        const round = Math.cos(Math.PI * k);            // 1 в середине, 0 у краёв
+        const scale = 0.94 + 0.06 * round;              // «бочонок»: середина чуть шире
+        const tint = (6 + 14 * round).toFixed(1);       // середина темнее — даёт объём
+        // слой — обычный блок с картинкой внутри: Safari не умеет ставить сами SVG в 3D
+        layersHtml += `<div class="tooth__layer" style="transform:translateZ(calc(var(--d) * ${k.toFixed(3)})) scale(${scale.toFixed(3)})"><svg viewBox="0 0 200 220"><path d="${path}" style="fill:color-mix(in srgb, var(--accent) ${tint}%, #e9efed)"/></svg></div>`;
+      }
+      spinEl.insertAdjacentHTML('afterbegin', layersHtml);
+      const setDepth = () => spinEl.style.setProperty('--d', `${Math.round(spinEl.offsetWidth * 0.24)}px`);
+      setDepth();
+      window.addEventListener('resize', setDepth);
     }
-    spinEl.insertAdjacentHTML('afterbegin', layersHtml);
-    const setDepth = () => spinEl.style.setProperty('--d', `${Math.round(spinEl.offsetWidth * 0.24)}px`);
-    setDepth();
-    window.addEventListener('resize', setDepth);
 
+    // в покое зуб чуть повёрнут — так видно объём
+    const REST_X = 5, REST_Y = -20;
     let ry = 0, rx = 0, vy = 0, drag = null, raf = 0, last = 0;
-    const render = () => { spinEl.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`; };
+    const render = () => {
+      if (tooth3d) tooth3d.draw(rx + REST_X, ry + REST_Y, accentRgb);
+      else spinEl.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    };
     const loop = (now) => {
       raf = 0;
       if (drag) return;

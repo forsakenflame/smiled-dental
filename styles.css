@@ -760,18 +760,18 @@ input, select, textarea { caret-color: var(--accent); }
   background: var(--surface);
   border-radius: var(--r);
   box-shadow: var(--shadow);
-  padding: 28px 24px 26px;
+  padding: 24px 18px 26px;
   text-align: center;
 }
 .doctor__photo {
-  width: 112px;
-  height: 112px;
-  margin: 0 auto 18px;
+  width: min(100%, 176px);
+  aspect-ratio: 1;
+  margin: 0 auto 20px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   overflow: hidden;
-  font-size: 34px;
+  font-size: 50px;
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--accent);

@@ -531,7 +531,7 @@
   const avatar = (doc) => {
     const art = /^art-(\d+)$/.exec(doc.photo);
     if (art) return portrait(+art[1]);
-    if (doc.photo) return `<img src="${esc(doc.photo)}" alt="${esc(doc.name)}" width="112" height="112" loading="lazy" decoding="async" referrerpolicy="no-referrer" />`;
+    if (doc.photo) return `<img src="${esc(doc.photo)}" alt="${esc(doc.name)}" width="176" height="176" loading="lazy" decoding="async" referrerpolicy="no-referrer" />`;
     return `<span aria-hidden="true">${esc(initials(doc.name))}</span>`;
   };
   /* Врачи по филиалам. Филиалы одного города — кнопка на каждый филиал;

@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
   <a class="skip" href="#services" data-i18n="skip">К услугам</a>
@@ -48,9 +48,9 @@
       </a>
 
       <nav class="nav" id="nav" aria-label="Меню" data-i18n-aria="aria.nav">
+        <a href="#visit" class="nav__link" data-i18n="nav.visit">Первый визит</a>
         <a href="#services" class="nav__link" data-i18n="nav.services">Услуги и цены</a>
         <a href="#doctors" class="nav__link" data-i18n="nav.doctors">Врачи</a>
-        <a href="#visit" class="nav__link" data-i18n="nav.visit">Первый визит</a>
         <a href="#faq" class="nav__link" data-i18n="nav.faq">Вопросы</a>
         <a href="#booking" class="nav__link" data-i18n="nav.contacts">Контакты</a>
         <a href="#booking" class="btn btn--primary nav__cta" data-i18n="cta">Записаться</a>
@@ -176,31 +176,6 @@
       </div>
     </section>
 
-    <!-- ============ Услуги и цены (из Google Таблицы) ============ -->
-    <section class="section services" id="services">
-      <div class="container">
-        <div class="section__head reveal">
-          <h2 class="section__title" data-i18n="services.title">Услуги и цены</h2>
-          <p class="section__lead" data-i18n="services.lead">Указана цена «от». Точную сумму врач назовёт после осмотра — до начала лечения.</p>
-        </div>
-        <div class="tabs reveal" role="tablist" aria-label="Категории услуг" data-i18n-aria="aria.tabs" id="tabs"></div>
-        <div class="prices" id="prices" role="tabpanel" aria-live="polite"></div>
-        <p class="prices__note" id="pricesNote" hidden></p>
-      </div>
-    </section>
-
-    <!-- ============ Врачи (из Google Таблицы) ============ -->
-    <section class="section doctors" id="doctors">
-      <div class="container">
-        <div class="section__head reveal">
-          <h2 class="section__title" data-i18n="doctors.title">Наши врачи</h2>
-          <p class="section__lead" data-i18n="doctors.lead">Каждый ведёт пациента от первого осмотра до результата.</p>
-        </div>
-        <div class="chips doctors__filter reveal" id="doctorsFilter" role="radiogroup" hidden></div>
-        <ul class="doctors__list" id="doctorsList"></ul>
-      </div>
-    </section>
-
     <!-- ============ Первый визит ============ -->
     <section class="section visit" id="visit">
       <div class="container">
@@ -224,6 +199,31 @@
             <p data-i18n="visit.3p">Начинаем, только когда вы готовы. Можно в тот же день.</p>
           </li>
         </ol>
+      </div>
+    </section>
+
+    <!-- ============ Услуги и цены (из Google Таблицы) ============ -->
+    <section class="section services" id="services">
+      <div class="container">
+        <div class="section__head reveal">
+          <h2 class="section__title" data-i18n="services.title">Услуги и цены</h2>
+          <p class="section__lead" data-i18n="services.lead">Указана цена «от». Точную сумму врач назовёт после осмотра — до начала лечения.</p>
+        </div>
+        <div class="tabs reveal" role="tablist" aria-label="Категории услуг" data-i18n-aria="aria.tabs" id="tabs"></div>
+        <div class="prices" id="prices" role="tabpanel" aria-live="polite"></div>
+        <p class="prices__note" id="pricesNote" hidden></p>
+      </div>
+    </section>
+
+    <!-- ============ Врачи (из Google Таблицы) ============ -->
+    <section class="section doctors" id="doctors">
+      <div class="container">
+        <div class="section__head reveal">
+          <h2 class="section__title" data-i18n="doctors.title">Наши врачи</h2>
+          <p class="section__lead" data-i18n="doctors.lead">Каждый ведёт пациента от первого осмотра до результата.</p>
+        </div>
+        <div class="chips doctors__filter reveal" id="doctorsFilter" role="radiogroup" hidden></div>
+        <ul class="doctors__list" id="doctorsList"></ul>
       </div>
     </section>
 

@@ -843,9 +843,18 @@ input, select, textarea { caret-color: var(--accent); }
    Иначе пока шаг «въезжает» (.reveal с transform), он рисуется в своём слое
    и линия на секунду оказывается сверху. */
 .steps::before, .steps::after { z-index: 0; transition: opacity 0.5s var(--ease); }
-/* пока шаги проявляются, кружки полупрозрачные — линию показываем, когда они уже плотные */
-.steps:has(> .step.reveal)::before,
-.steps:has(> .step.reveal)::after { opacity: 0; }
+/* шаг появляется без прозрачности у кружка: кружок вырастает уже плотным, иначе линия просвечивает сквозь него */
+.step.reveal { opacity: 1; transform: none; }
+.step.reveal .step__num { animation: numGrow 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) var(--rd, 0s) both paused; }
+.step.reveal .step__num::after, .step.quiet .step__num, .step.quiet .step__num::after { animation: none; }
+.step.reveal h3, .step.reveal p { opacity: 0; transform: translateY(14px); }
+.step.reveal.is-visible .step__num { animation-play-state: running; }
+@keyframes numGrow { from { transform: scale(0.2); } to { transform: none; } }
+.step.reveal.is-visible h3,
+.step.reveal.is-visible p { opacity: 1; transform: none; transition: opacity 0.8s var(--ease) calc(var(--rd, 0s) + 0.12s), transform 0.8s var(--ease) calc(var(--rd, 0s) + 0.12s); }
+@media (prefers-reduced-motion: reduce) {
+  .step.reveal .step__num, .step.reveal h3, .step.reveal p { opacity: 1; transform: none; transition: none; animation: none; }
+}
 .step { position: relative; z-index: 1; }
 .step__num { transition: background-color 0.45s var(--ease), color 0.45s var(--ease), box-shadow 0.45s var(--ease); }
 .step__num::after {
@@ -1671,40 +1680,18 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
   transition: opacity 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.1s;
 }
 .intro.is-flying::before { opacity: 0; }
-.intro__aura,
-.intro__ring {
+.intro__orbits {
   position: absolute;
   left: 50%;
-  top: 50%;
-  border-radius: 50%;
+  top: 43%;
+  width: min(560px, 92vw);
+  aspect-ratio: 1;
+  translate: -50% -50%;
   pointer-events: none;
 }
-.intro__aura {
-  width: 400px;
-  height: 400px;
-  margin: -200px 0 0 -200px;
-  background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--accent) 6%, #fff) 0%, color-mix(in srgb, var(--accent) 19%, #fff) 48%, color-mix(in srgb, var(--accent) 27%, #fff) 100%);
-  box-shadow: inset 0 -24px 48px color-mix(in srgb, var(--accent) 12%, transparent), 0 40px 70px -40px color-mix(in srgb, var(--accent) 45%, transparent);
-}
-.intro__ring {
-  width: 480px;
-  height: 480px;
-  margin: -240px 0 0 -240px;
-  border: 1.5px dashed color-mix(in srgb, var(--accent) 30%, transparent);
-}
-.intro__ring--2 {
-  width: 570px;
-  height: 570px;
-  margin: -285px 0 0 -285px;
-  border-style: solid;
-  border-color: color-mix(in srgb, var(--accent) 12%, transparent);
-}
+.intro__orbits .tooth__orbit { position: absolute; inset: 0; }
+.intro__ch { display: inline-block; white-space: pre; }
 .intro__logo { position: relative; pointer-events: none; transform-origin: center; }
-@media (max-width: 700px) {
-  .intro__aura { width: 280px; height: 280px; margin: -140px 0 0 -140px; }
-  .intro__ring { width: 340px; height: 340px; margin: -170px 0 0 -170px; }
-  .intro__ring--2 { width: 400px; height: 400px; margin: -200px 0 0 -200px; }
-}
 
 /* зуб на личной странице: дуги вокруг вместо шара */
 .tooth--client .tooth__aura,
@@ -1713,10 +1700,9 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
 .tooth__orbit { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .tooth__orbit--back { z-index: 0; }
 .tooth__orbit--front { z-index: 2; }
-.orb { fill: none; stroke: var(--accent); stroke-linecap: round; }
-.orb--1 { stroke-width: 8; stroke-dasharray: 46 4 6 44; animation: orbit 8s linear infinite; }
-.orb--2 { stroke-width: 4; stroke-opacity: 0.55; stroke-dasharray: 30 6 4 60; animation: orbit 12s linear infinite reverse; }
-.tooth__orbit--back .orb { stroke-opacity: 0.3; }
-.tooth__orbit--back .orb--2 { stroke-opacity: 0.16; }
-@keyframes orbit { to { stroke-dashoffset: -100; } }
+.orb-track { fill: none; stroke: var(--accent); stroke-width: 1.2; stroke-opacity: 0.16; }
+.orb { fill: none; stroke: var(--accent); stroke-linecap: round; animation: orbit 8s linear infinite; }
+.orb--head { stroke-width: 6.5; stroke-opacity: 1; }
+.tooth__orbit--back { opacity: 0.5; }
+@keyframes orbit { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
 @media (prefers-reduced-motion: reduce) { .orb { animation: none; } }

@@ -174,7 +174,7 @@
       el.classList.add('is-visible');
       // после появления снимаем классы, чтобы работали собственные ховеры элемента
       const delay = parseFloat(el.style.getPropertyValue('--rd')) || 0;
-      setTimeout(() => { el.classList.remove('reveal', 'is-visible'); el.style.removeProperty('--rd'); }, 1000 + delay * 1000);
+      setTimeout(() => { if (el.classList.contains('step') && el.classList.contains('is-lit')) el.classList.add('quiet'); el.classList.remove('reveal', 'is-visible'); el.style.removeProperty('--rd'); }, 1000 + delay * 1000);
       revealObserver.unobserve(el);
     });
   }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
@@ -1195,7 +1195,7 @@
       else p = (vh * 0.88 - box.top) / (vh * 0.42);
       p = reduceMotion ? 1 : Math.max(0, Math.min(1, p));
       stepsEl.style.setProperty('--p', p.toFixed(4));
-      stepEls.forEach((st, i) => st.classList.toggle('is-lit', p > 0 && p >= stepMarks[i] - 0.001));
+      stepEls.forEach((st, i) => { const on = p > 0 && p >= stepMarks[i] - 0.001; st.classList.toggle('is-lit', on); if (!on) st.classList.remove('quiet'); });
     }
     if (heroArt && !reduceMotion) {
       const t = Math.max(0, Math.min(1, window.scrollY / (heroEl.offsetHeight || vh)));
@@ -1212,16 +1212,28 @@
      Тянешь вбок — крутится, отпускаешь — докручивается по инерции и
      встаёт лицом вперёд. Просто нажать — делает оборот. */
   const toothEl = $('.tooth');
-  // личная страница: вместо шара и пунктира — дуги, как в логотипе клиники, бегут вокруг зуба
+  // личная страница: вместо шара и пунктира — две орбиты, по ним бегут «кометы» с тающим хвостом.
+  // half: 'back' — дальняя (верхняя) половина, за зубом; 'front' — ближняя (нижняя), перед зубом; 'all' — целиком.
+  const orbitSVG = (cls, half) => {
+    const clip = half === 'all' ? '' : ` clip-path="url(#orb-${half})"`;
+    const comet = (dur, tail) => {
+      let out = '';
+      for (let i = 0; i < 8; i++) {
+        const L = tail * (1 - i / 8), w = 1.4 + 4.6 * (i / 7);
+        out += `<ellipse class="orb" pathLength="100" style="stroke-dasharray:${L.toFixed(2)} ${(100 - L).toFixed(2)};stroke-width:${w.toFixed(2)};stroke-opacity:.17;animation-duration:${dur}s;animation-delay:${(-(tail - L) / 100 * dur).toFixed(3)}s"/>`;
+      }
+      return out + `<ellipse class="orb orb--head" pathLength="100" style="stroke-dasharray:.6 99.4;animation-duration:${dur}s;animation-delay:${(-(tail - 0.6) / 100 * dur).toFixed(3)}s"/>`;
+    };
+    const ring = (x, y, rot, rx, ry, dur, tail, flip) =>
+      `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${flip ? -1 : 1} 1)"><g${clip}><ellipse class="orb-track" rx="${rx}" ry="${ry}"/><g class="orb-comet" style="--rx:${rx};--ry:${ry}">${comet(dur, tail).replace(/<ellipse /g, `<ellipse rx="${rx}" ry="${ry}" `)}</g></g></g>`;
+    return `<svg class="tooth__orbit ${cls}" viewBox="0 0 400 400" aria-hidden="true">
+      ${half === 'all' ? '' : `<defs><clipPath id="orb-${half}"><rect x="-300" y="${half === 'front' ? 0 : -300}" width="600" height="300"/></clipPath></defs>`}
+      ${ring(200, 236, -12, 172, 50, 8, 34, false)}${ring(200, 222, 14, 150, 66, 13, 26, true)}</svg>`;
+  };
   if (CLIENT && toothEl) {
-    const orbit = (cls, clip) => `<svg class="tooth__orbit ${cls}" viewBox="0 0 400 400" aria-hidden="true">
-      ${clip ? '<defs><clipPath id="orbFront"><rect x="-300" y="0" width="600" height="300"/></clipPath></defs>' : ''}
-      <g transform="translate(200 236) rotate(-12)"><ellipse class="orb orb--1" rx="168" ry="50" pathLength="100"${clip ? ' clip-path="url(#orbFront)"' : ''}/></g>
-      <g transform="translate(200 224) rotate(14)"><ellipse class="orb orb--2" rx="150" ry="66" pathLength="100"${clip ? ' clip-path="url(#orbFront)"' : ''}/></g>
-    </svg>`;
     toothEl.classList.add('tooth--client');
-    $('.tooth__float').insertAdjacentHTML('beforebegin', orbit('tooth__orbit--back', false));
-    $('.tooth__float').insertAdjacentHTML('afterend', orbit('tooth__orbit--front', true));
+    $('.tooth__float').insertAdjacentHTML('beforebegin', orbitSVG('tooth__orbit--back', 'back'));
+    $('.tooth__float').insertAdjacentHTML('afterend', orbitSVG('tooth__orbit--front', 'front'));
   }
   const spinEl = $('#toothSpin');
   if (toothEl && spinEl) {
@@ -1349,50 +1361,60 @@
     const intro = document.createElement('div');
     intro.className = 'intro';
     intro.setAttribute('aria-hidden', 'true');
-    intro.innerHTML = `<span class="intro__aura"></span><span class="intro__ring"></span><span class="intro__ring intro__ring--2"></span>
+    intro.innerHTML = `<div class="intro__orbits">${orbitSVG('intro__orbit', 'all')}</div>
       <div class="logo logo--client intro__logo">${hLogo.innerHTML}</div>`;
     body.appendChild(intro);
     body.classList.add('is-intro');
     const E = 'cubic-bezier(0.23, 1, 0.32, 1)', IO = 'cubic-bezier(0.65, 0, 0.35, 1)';
-    const logo = intro.querySelector('.intro__logo'), aura = intro.querySelector('.intro__aura');
-    const rings = [...intro.querySelectorAll('.intro__ring')];
-    // копия логотипа шапки, увеличенная в k раз: потом она уменьшается ровно в настоящий логотип
-    const k = Math.min(2.3, (aura.offsetWidth * 0.84) / hLogo.offsetWidth);   // логотип помещается внутри ауры
+    const logo = intro.querySelector('.intro__logo'), orbits = intro.querySelector('.intro__orbits');
+    // буквы названия — по одной
+    const word = logo.querySelector('.logo__word'), letters = [];
+    if (word) {
+      const walk = (node) => [...node.childNodes].forEach((c) => {
+        if (c.nodeType === 3) {
+          const frag = document.createDocumentFragment();
+          [...c.textContent].forEach((ch) => { const sp = document.createElement('span'); sp.className = 'intro__ch'; sp.textContent = ch; letters.push(sp); frag.appendChild(sp); });
+          c.replaceWith(frag);
+        } else walk(c);
+      });
+      walk(word);
+    }
+    const k = Math.min(2.4, (Math.min(innerWidth, 560) * 0.62) / hLogo.offsetWidth);
     let done = false;
     const finish = () => {
       if (done) return; done = true;
       body.classList.remove('is-intro');
       intro.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }).onfinish = () => intro.remove();
     };
-    setTimeout(finish, 2600);   // запасной таймер: сайт не зависнет на заставке
+    setTimeout(finish, 2700);   // запасной таймер: сайт не зависнет на заставке
     intro.addEventListener('pointerdown', finish);
-    // 1) появление: логотип, аура и кольца расходятся
-    logo.animate([{ opacity: 0, transform: `scale(${k * 0.72})` }, { opacity: 1, transform: `scale(${k})` }], { duration: 800, easing: E, fill: 'both' });
-    const mk = logo.querySelector('.logo__mark'), wd = logo.querySelector('.logo__word');
-    if (mk) mk.animate([{ transform: 'rotate(-14deg) translateY(4px)' }, { transform: 'none' }], { duration: 900, easing: E });
-    if (wd) wd.animate([{ opacity: 0, transform: 'translateX(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 200, easing: E, fill: 'both' });
-    aura.animate([{ opacity: 0, transform: 'scale(0.5)' }, { opacity: 1, transform: 'none' }], { duration: 900, easing: E, fill: 'both' });
-    rings.forEach((r, i) => r.animate([{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'none' }], { duration: 1000, delay: 80 + i * 120, easing: E, fill: 'both' }));
-    // 2) перелёт: логотип — в шапку, аура и кольца — к зубу на первом экране
+
+    // 1) знак прорисовывается линией, потом заливается; буквы поднимаются по одной; орбиты раскрываются
+    logo.animate([{ transform: `scale(${k * 0.94})` }, { transform: `scale(${k})` }], { duration: 1100, easing: E, fill: 'both' });
+    logo.querySelectorAll('.logo__mark path').forEach((p, i) => {
+      p.setAttribute('pathLength', '1');
+      p.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 800, delay: i * 120, easing: E, fill: 'both' });
+      if (i === 0) p.animate([{ fillOpacity: 0 }, { fillOpacity: 1 }], { duration: 500, delay: 450, fill: 'both' });
+    });
+    letters.forEach((ch, i) => ch.animate([{ opacity: 0, transform: 'translateY(0.35em)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 260 + i * 38, easing: E, fill: 'both' }));
+    orbits.animate([{ opacity: 0, transform: 'scale(0.82) rotate(-8deg)' }, { opacity: 1, transform: 'none' }], { duration: 1000, delay: 120, easing: E, fill: 'both' });
+
+    // 2) перелёт: логотип — в шапку, орбиты — вокруг зуба на первом экране
     setTimeout(() => {
       if (done) return;
-      const centerShift = (el, target) => {
-        const a = el.getBoundingClientRect(), b = target.getBoundingClientRect();
-        return [b.left + b.width / 2 - (a.left + a.width / 2), b.top + b.height / 2 - (a.top + a.height / 2), a, b];
-      };
       intro.classList.add('is-flying');
-      const [lx, ly] = centerShift(logo, hLogo);
-      logo.animate([{ transform: `scale(${k})` }, { transform: `translate(${lx}px, ${ly}px) scale(1)` }], { duration: 850, easing: IO, fill: 'forwards' });
-      const flyTo = (el, target, ms, fade) => {
-        if (!target) return;
-        const [dx, dy, a, b] = centerShift(el, target);
-        el.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px, ${dy}px) scale(${b.width / a.width})`, opacity: fade ? 0 : 1 }], { duration: ms, easing: IO, fill: 'forwards' });
+      const shift = (el, target) => {
+        const a = el.getBoundingClientRect(), b = target.getBoundingClientRect();
+        return [b.left + b.width / 2 - (a.left + a.width / 2), b.top + b.height / 2 - (a.top + a.height / 2), b.width / a.width];
       };
-      const orbitEl = $('.tooth__orbit--back') || $('.tooth__ring');
-      flyTo(aura, $('.tooth__float') || $('.tooth__aura'), 900, true);
-      rings.forEach((r, i) => flyTo(r, orbitEl, 900 + i * 100));
-      // как только всё долетело — показываем настоящие шапку и зуб, заставку убираем
-      setTimeout(finish, 900);
-    }, 1000);
+      const [lx, ly] = shift(logo, hLogo);
+      logo.animate([{ transform: `scale(${k})` }, { transform: `translate(${lx}px, ${ly}px) scale(1)` }], { duration: 850, easing: IO, fill: 'forwards' });
+      const target = $('.tooth__orbit--back');
+      if (target) {
+        const [ox, oy, os] = shift(orbits, target);
+        orbits.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: `translate(${ox}px, ${oy}px) scale(${os})`, opacity: 0 }], { duration: 900, easing: IO, fill: 'forwards' });
+      }
+      setTimeout(finish, 880);
+    }, 1150);
   }
 })();

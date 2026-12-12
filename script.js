@@ -1214,21 +1214,27 @@
   const toothEl = $('.tooth');
   // личная страница: вместо шара и пунктира — две орбиты, по ним бегут «кометы» с тающим хвостом.
   // half: 'back' — дальняя (верхняя) половина, за зубом; 'front' — ближняя (нижняя), перед зубом; 'all' — целиком.
+  let orbUid = 0;
   const orbitSVG = (cls, half) => {
     const clip = half === 'all' ? '' : ` clip-path="url(#orb-${half})"`;
-    const comet = (dur, tail) => {
-      let out = '';
-      for (let i = 0; i < 8; i++) {
-        const L = tail * (1 - i / 8), w = 1.4 + 4.6 * (i / 7);
-        out += `<ellipse class="orb" pathLength="100" style="stroke-dasharray:${L.toFixed(2)} ${(100 - L).toFixed(2)};stroke-width:${w.toFixed(2)};stroke-opacity:.17;animation-duration:${dur}s;animation-delay:${(-(tail - L) / 100 * dur).toFixed(3)}s"/>`;
-      }
-      return out + `<ellipse class="orb orb--head" pathLength="100" style="stroke-dasharray:.6 99.4;animation-duration:${dur}s;animation-delay:${(-(tail - 0.6) / 100 * dur).toFixed(3)}s"/>`;
+    let defs = '';
+    // комета — одна дуга с плавным градиентом (прозрачный хвост → яркая голова);
+    // по орбите её везёт вращение, а сплющенный масштаб превращает круг в эллипс
+    const ring = (x, y, rot, rx, ry, dur, tail, flip, w) => {
+      const id = `orbg-${++orbUid}`, a = -tail * Math.PI / 180;
+      const tx = (rx * Math.cos(a)).toFixed(2), ty = (rx * Math.sin(a)).toFixed(2);
+      defs += `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${tx}" y1="${ty}" x2="${rx}" y2="0"><stop offset="0" class="orb-stop" stop-opacity="0"/><stop offset="0.65" class="orb-stop" stop-opacity="0.35"/><stop offset="1" class="orb-stop" stop-opacity="0.95"/></linearGradient>`;
+      const spin = reduceMotion ? '' : `<animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="${dur}s" repeatCount="indefinite"/>`;
+      return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${flip ? -1 : 1} 1)"><g${clip}><g transform="scale(1 ${(ry / rx).toFixed(4)})">
+        <circle class="orb-track" r="${rx}" vector-effect="non-scaling-stroke"/>
+        <g>${spin}
+          <path class="orb-tail" d="M${tx} ${ty}A${rx} ${rx} 0 0 1 ${rx} 0" stroke="url(#${id})" style="stroke-width:${w}px" vector-effect="non-scaling-stroke"/>
+          <path class="orb-head" d="M${rx} -0.5L${rx} 0.5" style="stroke-width:${w * 1.9}px" vector-effect="non-scaling-stroke"/>
+        </g></g></g></g>`;
     };
-    const ring = (x, y, rot, rx, ry, dur, tail, flip) =>
-      `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${flip ? -1 : 1} 1)"><g${clip}><ellipse class="orb-track" rx="${rx}" ry="${ry}"/><g class="orb-comet" style="--rx:${rx};--ry:${ry}">${comet(dur, tail).replace(/<ellipse /g, `<ellipse rx="${rx}" ry="${ry}" `)}</g></g></g>`;
-    return `<svg class="tooth__orbit ${cls}" viewBox="0 0 400 400" aria-hidden="true">
-      ${half === 'all' ? '' : `<defs><clipPath id="orb-${half}"><rect x="-300" y="${half === 'front' ? 0 : -300}" width="600" height="300"/></clipPath></defs>`}
-      ${ring(200, 236, -12, 172, 50, 8, 34, false)}${ring(200, 222, 14, 150, 66, 13, 26, true)}</svg>`;
+    const rings = ring(200, 236, -12, 172, 50, 8, 120, false, 3.2) + ring(200, 222, 14, 150, 66, 13, 95, true, 2.4);
+    return `<svg class="tooth__orbit ${cls}" viewBox="0 0 400 400" aria-hidden="true"><defs>${defs}
+      ${half === 'all' ? '' : `<clipPath id="orb-${half}"><rect x="-300" y="${half === 'front' ? 0 : -300}" width="600" height="300"/></clipPath>`}</defs>${rings}</svg>`;
   };
   if (CLIENT && toothEl) {
     toothEl.classList.add('tooth--client');
@@ -1333,7 +1339,20 @@
     spinEl.addEventListener('dragstart', (e) => e.preventDefault());
 
     // один оборот после загрузки — чтобы было видно, что зуб объёмный
-    if (!reduceMotion) setTimeout(() => { if (!toothEl.classList.contains('is-touched') && !drag) kick(13); }, CLIENT ? 3000 : 1700);
+    // ровно 360°, мягкий разгон и торможение; любое касание зуба прерывает оборот
+    const spinOnce = (ms) => {
+      const from = ry, t0 = performance.now();
+      const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      const step = (now) => {
+        if (drag || toothEl.classList.contains('is-touched') || raf) return;
+        const t = Math.min(1, (now - t0) / ms);
+        ry = from + 360 * ease(t);
+        render();
+        if (t < 1) requestAnimationFrame(step); else { ry = from % 360; render(); }
+      };
+      requestAnimationFrame(step);
+    };
+    if (!reduceMotion) setTimeout(() => { if (!toothEl.classList.contains('is-touched') && !drag && !raf) spinOnce(2400); }, CLIENT ? 2600 : 1700);
     render();
   }
 

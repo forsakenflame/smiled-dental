@@ -1524,7 +1524,8 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
 
   .promo__card { flex-wrap: wrap; }
   .promo__text { flex: 1 1 calc(100% - 64px); }
-  .promo__card .btn { width: 100%; }
+  /* на телефоне внизу и так есть «Записаться» — в акции кнопку не дублируем */
+  .promo__card .btn { display: none; }
 
   /* филиалы — одна строка, листается пальцем (как категории услуг) */
   .reviews__more { display: block; margin-top: 0; }

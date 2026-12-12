@@ -335,8 +335,8 @@ input, select, textarea { caret-color: var(--accent); }
 .hero {
   position: relative;
   padding-top: calc(var(--header-h) + clamp(24px, 6vh, 72px));
-  padding-bottom: clamp(48px, 8vh, 96px);
-  min-height: min(100svh, 920px);
+  padding-bottom: clamp(16px, 3vh, 40px);
+  min-height: min(88svh, 820px);
   display: flex;
   align-items: center;
   overflow: hidden;
@@ -842,7 +842,10 @@ input, select, textarea { caret-color: var(--accent); }
 /* Линия всегда под шагами: шаг целиком выше неё (z-index 1), а не только кружок.
    Иначе пока шаг «въезжает» (.reveal с transform), он рисуется в своём слое
    и линия на секунду оказывается сверху. */
-.steps::before, .steps::after { z-index: 0; }
+.steps::before, .steps::after { z-index: 0; transition: opacity 0.5s var(--ease); }
+/* пока шаги проявляются, кружки полупрозрачные — линию показываем, когда они уже плотные */
+.steps:has(> .step.reveal)::before,
+.steps:has(> .step.reveal)::after { opacity: 0; }
 .step { position: relative; z-index: 1; }
 .step__num { transition: background-color 0.45s var(--ease), color 0.45s var(--ease), box-shadow 0.45s var(--ease); }
 .step__num::after {
@@ -1458,6 +1461,7 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
   .header__right { margin-left: auto; }
 
   .hero__inner { grid-template-columns: 1fr 0.8fr; }
+  .hero { min-height: 0; padding-bottom: 32px; }
   .why__list { grid-template-columns: repeat(2, 1fr); }
   .why__item:nth-child(3)::before { display: none; }
   .why__item:nth-child(n + 3) { border-top: 1px solid var(--line); }
@@ -1701,3 +1705,18 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
   .intro__ring { width: 340px; height: 340px; margin: -170px 0 0 -170px; }
   .intro__ring--2 { width: 400px; height: 400px; margin: -200px 0 0 -200px; }
 }
+
+/* зуб на личной странице: дуги вокруг вместо шара */
+.tooth--client .tooth__aura,
+.tooth--client .tooth__ring { display: none; }
+.tooth--client .tooth__float { z-index: 1; }
+.tooth__orbit { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.tooth__orbit--back { z-index: 0; }
+.tooth__orbit--front { z-index: 2; }
+.orb { fill: none; stroke: var(--accent); stroke-linecap: round; }
+.orb--1 { stroke-width: 8; stroke-dasharray: 46 4 6 44; animation: orbit 8s linear infinite; }
+.orb--2 { stroke-width: 4; stroke-opacity: 0.55; stroke-dasharray: 30 6 4 60; animation: orbit 12s linear infinite reverse; }
+.tooth__orbit--back .orb { stroke-opacity: 0.3; }
+.tooth__orbit--back .orb--2 { stroke-opacity: 0.16; }
+@keyframes orbit { to { stroke-dashoffset: -100; } }
+@media (prefers-reduced-motion: reduce) { .orb { animation: none; } }

@@ -1212,13 +1212,24 @@
      Тянешь вбок — крутится, отпускаешь — докручивается по инерции и
      встаёт лицом вперёд. Просто нажать — делает оборот. */
   const toothEl = $('.tooth');
+  // личная страница: вместо шара и пунктира — дуги, как в логотипе клиники, бегут вокруг зуба
+  if (CLIENT && toothEl) {
+    const orbit = (cls, clip) => `<svg class="tooth__orbit ${cls}" viewBox="0 0 400 400" aria-hidden="true">
+      ${clip ? '<defs><clipPath id="orbFront"><rect x="-300" y="0" width="600" height="300"/></clipPath></defs>' : ''}
+      <g transform="translate(200 236) rotate(-12)"><ellipse class="orb orb--1" rx="168" ry="50" pathLength="100"${clip ? ' clip-path="url(#orbFront)"' : ''}/></g>
+      <g transform="translate(200 224) rotate(14)"><ellipse class="orb orb--2" rx="150" ry="66" pathLength="100"${clip ? ' clip-path="url(#orbFront)"' : ''}/></g>
+    </svg>`;
+    toothEl.classList.add('tooth--client');
+    $('.tooth__float').insertAdjacentHTML('beforebegin', orbit('tooth__orbit--back', false));
+    $('.tooth__float').insertAdjacentHTML('afterend', orbit('tooth__orbit--front', true));
+  }
   const spinEl = $('#toothSpin');
   if (toothEl && spinEl) {
     const canvas = document.createElement('canvas');
     canvas.className = 'tooth__canvas';
     let tooth3d = null;
     spinEl.appendChild(canvas);
-    try { tooth3d = window.makeTooth ? window.makeTooth(canvas, spinEl.dataset.d) : null; } catch (err) {}
+    try { tooth3d = window.makeTooth ? window.makeTooth(canvas, spinEl.dataset.d, { relief: CLIENT ? 1 : 0 }) : null; } catch (err) {}
     let accentRgb = [0.04, 0.48, 0.42];
     if (tooth3d) {
       toothEl.classList.add('tooth--3d');
@@ -1372,13 +1383,14 @@
       intro.classList.add('is-flying');
       const [lx, ly] = centerShift(logo, hLogo);
       logo.animate([{ transform: `scale(${k})` }, { transform: `translate(${lx}px, ${ly}px) scale(1)` }], { duration: 850, easing: IO, fill: 'forwards' });
-      const flyTo = (el, target, ms) => {
+      const flyTo = (el, target, ms, fade) => {
         if (!target) return;
         const [dx, dy, a, b] = centerShift(el, target);
-        el.animate([{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${b.width / a.width})` }], { duration: ms, easing: IO, fill: 'forwards' });
+        el.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px, ${dy}px) scale(${b.width / a.width})`, opacity: fade ? 0 : 1 }], { duration: ms, easing: IO, fill: 'forwards' });
       };
-      flyTo(aura, $('.tooth__aura'), 900);
-      rings.forEach((r, i) => flyTo(r, $('.tooth__ring'), 900 + i * 100));
+      const orbitEl = $('.tooth__orbit--back') || $('.tooth__ring');
+      flyTo(aura, $('.tooth__float') || $('.tooth__aura'), 900, true);
+      rings.forEach((r, i) => flyTo(r, orbitEl, 900 + i * 100));
       // как только всё долетело — показываем настоящие шапку и зуб, заставку убираем
       setTimeout(finish, 900);
     }, 1000);

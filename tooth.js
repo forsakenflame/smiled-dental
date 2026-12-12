@@ -5,7 +5,7 @@
    makeTooth(canvas, контур) → { draw(наклон, поворот, [r,g,b]), resize() }
    или null, если WebGL недоступен (тогда остаётся зуб из слоёв).
    ========================================================= */
-window.makeTooth = (canvas, path) => {
+window.makeTooth = (canvas, path, opts) => {
   'use strict';
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -78,7 +78,15 @@ window.makeTooth = (canvas, path) => {
   /* ---------- Сетка (surface nets) ---------- */
   const build = () => {
     const PUFF = 1.75;                                    // насколько сильно надут
-    const film = inflate();
+    const base = inflate();
+    // лёгкий рельеф (opts.relief): два бугорка на коронке, бороздка между ними и едва заметная «шейка».
+    // У самого края рельеф сходит на нет, чтобы силуэт не менялся.
+    const R = +(opts && opts.relief) || 0;
+    const g = (dx, dy, w) => Math.exp(-(dx * dx + dy * dy) / w);
+    const relief = (x, y) => 0.02 * (g(x + 0.34, y - 0.6, 0.035) + g(x - 0.34, y - 0.6, 0.035))
+      - 0.016 * Math.exp(-(x * x) / 0.012) * clamp((y - 0.2) / 0.25, 0, 1) * clamp((0.95 - y) / 0.15, 0, 1)
+      - 0.007 * Math.exp(-((y - 0.02) ** 2) / 0.006) * clamp(1 - Math.abs(x) / 0.75, 0, 1);
+    const film = R ? (x, y) => { const b = base(x, y); return b <= 0 ? b : b + R * relief(x, y) * Math.min(1, b / 0.05); } : base;
     const sdf = (x, y, z) => z * z - PUFF * film(x, y);
     const grad = (x, y, z) => {
       const e = 0.03;

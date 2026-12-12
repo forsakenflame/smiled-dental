@@ -4,6 +4,15 @@
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const CFG = window.SMILED_CONFIG || { sheets: {} };
   const FALLBACK = window.SMILED_FALLBACK || {};
+  // личная страница-макет для клиники: ?for=navident (данные — в clients.js)
+  const CLIENT = (() => {
+    const m = location.search.match(/[?&]for=([\w-]+)/);
+    return (m && (window.SMILED_CLIENTS || {})[m[1].toLowerCase()]) || null;
+  })();
+  if (CLIENT) {
+    if (CLIENT.branches) { FALLBACK.branches = CLIENT.branches; if (CFG.sheets) delete CFG.sheets.branches; }
+    if (CLIENT.whatsapp) CFG.whatsapp = CLIENT.whatsapp;
+  }
   const KK = window.I18N_KK || {};
   const DYN = window.I18N_DYN;
 
@@ -330,7 +339,7 @@
   // 1) сразу — последние сохранённые данные или запасные, чтобы сайт не ждал сеть
   Object.keys(normalize).forEach((key) => {
     let cached = null;
-    try { if (!CFG.local) cached = localStorage.getItem('smiled:' + key); } catch (e) {}
+    try { if (!CFG.local && !(CLIENT && key === 'branches')) cached = localStorage.getItem('smiled:' + key); } catch (e) {}
     if (!(cached && load(key, cached))) load(key, FALLBACK[key]);
   });
 
@@ -766,7 +775,9 @@
   try { Object.assign(demo, JSON.parse(localStorage.getItem(DEMO_KEY) || '{}')); } catch (e) {}
   if (demo.net !== 'one') demo.net = 'city';   // раньше был ещё режим «Разные города»
   if (/[?&]demo\b/.test(location.search)) demo.on = true;
-  const saveDemo = () => { try { localStorage.setItem(DEMO_KEY, JSON.stringify(demo)); } catch (e) {} };
+  if (CLIENT) demo = { on: false, theme: CLIENT.theme || 'mint', color: CLIENT.color || '', name: CLIENT.name, net: 'city' };
+  // на личной странице клиники ничего не запоминаем: обычный демо-сайт остаётся как был
+  const saveDemo = () => { if (CLIENT) return; try { localStorage.setItem(DEMO_KEY, JSON.stringify(demo)); } catch (e) {} };
 
   // цвет → проверяем, что белый текст на кнопке читается (контраст ≥ 4.5), иначе затемняем
   const hexToRgb = (h) => { h = h.replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); };
@@ -778,6 +789,20 @@
     return rgbToHex(c);
   };
 
+  // знак клиники: зуб с дугой (перерисован по мотивам логотипа клиники — для макета)
+  const CLIENT_MARK = (stroke) => `<path d="M100 24C82 11 52 9 38 27 22 47 26 81 34 105c6 18 10 36 12 58 2 24 6 44 18 44s16-18 20-36c4-16 8-26 16-26s12 10 16 26c4 18 8 36 20 36s16-20 18-44c2-22 6-40 12-58 8-24 12-58-4-78-14-18-44-16-62-3Z" transform="translate(14 6) scale(0.86)" fill="#fff" stroke="${stroke}" stroke-width="10" stroke-linejoin="round"/><path d="M58 52c-12 8-14 26-10 42" transform="translate(14 6) scale(0.86)" fill="none" stroke="${stroke}" stroke-opacity="0.28" stroke-width="9" stroke-linecap="round"/><path d="M14 150c34 40 120 52 180-24" fill="none" stroke="${stroke}" stroke-width="14" stroke-linecap="round"/>`;
+  const clientMarkSVG = (cls, stroke = 'var(--accent)') => `<svg class="${cls}" viewBox="0 0 210 210" aria-hidden="true">${CLIENT_MARK(stroke)}</svg>`;
+  function applyClientBrand(accent) {
+    brandEls.forEach((el) => { el.innerHTML = CLIENT.wordmark || esc(CLIENT.name); });
+    document.querySelectorAll('.logo').forEach((el) => {
+      el.classList.remove('logo--custom'); el.classList.add('logo--client');
+      const old = el.querySelector('.logo__mark');
+      if (old && !old.classList.contains('logo__mark--client')) old.outerHTML = clientMarkSVG('logo__mark logo__mark--client');
+    });
+    favicon.href = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 210">${CLIENT_MARK(accent)}</svg>`);
+    const concept = document.querySelector('[data-i18n="footer.concept"]'), note = document.querySelector('[data-i18n="footer.client"]');
+    if (concept && note) { concept.hidden = true; note.hidden = false; }
+  }
   const brandEls = [...document.querySelectorAll('[data-brand]')];
   const brandHTML = brandEls.map((el) => el.innerHTML);
   const baseTitle = document.title;
@@ -812,6 +837,7 @@
       ? `<text x="32" y="44" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="34" fill="#fff">${esc(name.charAt(0).toUpperCase())}</text>`
       : '<path d="M17 19H47M17 19V27M32 19V27M47 19V27" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M17 34H47A15 15 0 0 1 17 34Z" fill="#fff"/>';
     favicon.href = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="${accent}"/>${inner}</svg>`);
+    if (CLIENT && name === CLIENT.name) applyClientBrand(accent);
     if (panel) syncPanel();
     if (renderNet()) renderDoctors(false);
   };
@@ -1284,7 +1310,7 @@
     spinEl.addEventListener('dragstart', (e) => e.preventDefault());
 
     // один оборот после загрузки — чтобы было видно, что зуб объёмный
-    if (!reduceMotion) setTimeout(() => { if (!toothEl.classList.contains('is-touched') && !drag) kick(13); }, 1700);
+    if (!reduceMotion) setTimeout(() => { if (!toothEl.classList.contains('is-touched') && !drag) kick(13); }, CLIENT ? 3000 : 1700);
     render();
   }
 
@@ -1303,4 +1329,58 @@
   onScrollFx();
   updateMbar();
   requestAnimationFrame(() => requestAnimationFrame(() => body.classList.add('is-ready')));
+
+  /* ---------- Заставка личной страницы: зуб с аурой → улетает в логотип шапки ---------- */
+  if (CLIENT && !reduceMotion && document.body.animate) runIntro();
+  function runIntro() {
+    const hLogo = $('.header .logo');
+    if (!hLogo) return;
+    const intro = document.createElement('div');
+    intro.className = 'intro';
+    intro.setAttribute('aria-hidden', 'true');
+    intro.innerHTML = `<span class="intro__aura"></span><span class="intro__ring"></span><span class="intro__ring intro__ring--2"></span>
+      <div class="logo logo--client intro__logo">${hLogo.innerHTML}</div>`;
+    body.appendChild(intro);
+    body.classList.add('is-intro');
+    const E = 'cubic-bezier(0.23, 1, 0.32, 1)', IO = 'cubic-bezier(0.65, 0, 0.35, 1)';
+    const logo = intro.querySelector('.intro__logo'), aura = intro.querySelector('.intro__aura');
+    const rings = [...intro.querySelectorAll('.intro__ring')];
+    // копия логотипа шапки, увеличенная в k раз: потом она уменьшается ровно в настоящий логотип
+    const k = Math.min(2.3, (aura.offsetWidth * 0.84) / hLogo.offsetWidth);   // логотип помещается внутри ауры
+    let done = false;
+    const finish = () => {
+      if (done) return; done = true;
+      body.classList.remove('is-intro');
+      intro.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }).onfinish = () => intro.remove();
+    };
+    setTimeout(finish, 2600);   // запасной таймер: сайт не зависнет на заставке
+    intro.addEventListener('pointerdown', finish);
+    // 1) появление: логотип, аура и кольца расходятся
+    logo.animate([{ opacity: 0, transform: `scale(${k * 0.72})` }, { opacity: 1, transform: `scale(${k})` }], { duration: 800, easing: E, fill: 'both' });
+    const mk = logo.querySelector('.logo__mark'), wd = logo.querySelector('.logo__word');
+    if (mk) mk.animate([{ transform: 'rotate(-14deg) translateY(4px)' }, { transform: 'none' }], { duration: 900, easing: E });
+    if (wd) wd.animate([{ opacity: 0, transform: 'translateX(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 200, easing: E, fill: 'both' });
+    aura.animate([{ opacity: 0, transform: 'scale(0.5)' }, { opacity: 1, transform: 'none' }], { duration: 900, easing: E, fill: 'both' });
+    rings.forEach((r, i) => r.animate([{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'none' }], { duration: 1000, delay: 80 + i * 120, easing: E, fill: 'both' }));
+    // 2) перелёт: логотип — в шапку, аура и кольца — к зубу на первом экране
+    setTimeout(() => {
+      if (done) return;
+      const centerShift = (el, target) => {
+        const a = el.getBoundingClientRect(), b = target.getBoundingClientRect();
+        return [b.left + b.width / 2 - (a.left + a.width / 2), b.top + b.height / 2 - (a.top + a.height / 2), a, b];
+      };
+      intro.classList.add('is-flying');
+      const [lx, ly] = centerShift(logo, hLogo);
+      logo.animate([{ transform: `scale(${k})` }, { transform: `translate(${lx}px, ${ly}px) scale(1)` }], { duration: 850, easing: IO, fill: 'forwards' });
+      const flyTo = (el, target, ms) => {
+        if (!target) return;
+        const [dx, dy, a, b] = centerShift(el, target);
+        el.animate([{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${b.width / a.width})` }], { duration: ms, easing: IO, fill: 'forwards' });
+      };
+      flyTo(aura, $('.tooth__aura'), 900);
+      rings.forEach((r, i) => flyTo(r, $('.tooth__ring'), 900 + i * 100));
+      // как только всё долетело — показываем настоящие шапку и зуб, заставку убираем
+      setTimeout(finish, 900);
+    }, 1000);
+  }
 })();

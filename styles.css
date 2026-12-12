@@ -1641,3 +1641,63 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
   .map__pin { transition: opacity 0.3s; transform: none; }
   .header { transition: background-color 0.3s; }
 }
+
+/* ---------- Личная страница клиники (?for=…): логотип и заставка ---------- */
+.logo--client .logo__mark { width: 40px; height: 40px; }
+.logo--client .logo__word { font-weight: 600; color: color-mix(in srgb, var(--accent) 55%, var(--ink)); }
+.logo--client .logo__word b { font-weight: 700; color: var(--accent); }
+
+.is-intro .header .logo,
+.is-intro .tooth { opacity: 0 !important; transition: none !important; }
+.is-intro .tooth { transform: scale(0.95) !important; }
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+}
+.intro::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  transition: opacity 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.1s;
+}
+.intro.is-flying::before { opacity: 0; }
+.intro__aura,
+.intro__ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.intro__aura {
+  width: 400px;
+  height: 400px;
+  margin: -200px 0 0 -200px;
+  background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--accent) 6%, #fff) 0%, color-mix(in srgb, var(--accent) 19%, #fff) 48%, color-mix(in srgb, var(--accent) 27%, #fff) 100%);
+  box-shadow: inset 0 -24px 48px color-mix(in srgb, var(--accent) 12%, transparent), 0 40px 70px -40px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.intro__ring {
+  width: 480px;
+  height: 480px;
+  margin: -240px 0 0 -240px;
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.intro__ring--2 {
+  width: 570px;
+  height: 570px;
+  margin: -285px 0 0 -285px;
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.intro__logo { position: relative; pointer-events: none; transform-origin: center; }
+@media (max-width: 700px) {
+  .intro__aura { width: 280px; height: 280px; margin: -140px 0 0 -140px; }
+  .intro__ring { width: 340px; height: 340px; margin: -170px 0 0 -170px; }
+  .intro__ring--2 { width: 400px; height: 400px; margin: -200px 0 0 -200px; }
+}

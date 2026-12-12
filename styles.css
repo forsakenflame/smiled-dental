@@ -1718,4 +1718,4 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
 .orb-stop { stop-color: var(--accent); }
 .orb-tail { fill: none; stroke-linecap: round; }
 .orb-head { fill: none; stroke: var(--accent); stroke-linecap: round; }
-.tooth__orbit--back { opacity: 0.45; }
+.tooth__orbit--back { opacity: 0.6; }

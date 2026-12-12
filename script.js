@@ -1212,7 +1212,7 @@
   // half: 'back' — дальняя (верхняя) половина, за зубом; 'front' — ближняя (нижняя), перед зубом; 'all' — целиком.
   let orbUid = 0;
   const orbitSVG = (cls, half) => {
-    const clip = half === 'all' ? '' : ` clip-path="url(#orb-${half})"`;
+    const clip = half === 'all' ? '' : ` mask="url(#orb-${half})"`;
     let defs = '';
     // комета — одна дуга с плавным градиентом (прозрачный хвост → яркая голова);
     // по орбите её везёт вращение, а сплющенный масштаб превращает круг в эллипс
@@ -1230,7 +1230,7 @@
     };
     const rings = ring(200, 236, -12, 172, 50, 8, 120, false, 3.2) + ring(200, 222, 14, 150, 66, 13, 95, true, 2.4);
     return `<svg class="tooth__orbit ${cls}" viewBox="0 0 400 400" aria-hidden="true"><defs>${defs}
-      ${half === 'all' ? '' : `<clipPath id="orb-${half}"><rect x="-300" y="${half === 'front' ? 0 : -300}" width="600" height="300"/></clipPath>`}</defs>${rings}</svg>`;
+      ${half === 'all' ? '' : `<linearGradient id="orbm-${half}" gradientUnits="userSpaceOnUse" x1="0" y1="-22" x2="0" y2="22"><stop offset="0" stop-color="#fff" stop-opacity="${half === 'front' ? 0 : 1}"/><stop offset="1" stop-color="#fff" stop-opacity="${half === 'front' ? 1 : 0}"/></linearGradient><mask id="orb-${half}" maskUnits="userSpaceOnUse" x="-300" y="-300" width="600" height="600"><rect x="-300" y="-300" width="600" height="600" fill="url(#orbm-${half})"/></mask>`}</defs>${rings}</svg>`;
   };
   if (CLIENT && toothEl) {
     toothEl.classList.add('tooth--client');

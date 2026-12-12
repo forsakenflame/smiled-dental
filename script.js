@@ -1038,7 +1038,7 @@
     const n = d().net;
     if (branch) {
       const addr = [branch.city[lang], branch.addr[lang]].filter(Boolean).join(', ');
-      addrEl.innerHTML = esc(addr) + (demo.net !== 'one' ? ` <small>${esc(n.fake)}</small>` : '');
+      addrEl.innerHTML = esc(addr) + (demo.net !== 'one' && !branch.gis ? ` <small>${esc(n.fake)}</small>` : '')   // есть карточка в 2ГИС — адрес настоящий;
       hoursEl.textContent = branch.hours[lang];
       formBranchEl.innerHTML = `<span>${esc(n.branch)}</span><b>${esc(branchName())}</b>`;
     } else {

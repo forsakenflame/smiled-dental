@@ -1025,11 +1025,7 @@
       drop.observe(mapEl);
     } else { loadMap(); mapEl.classList.add('is-in'); }
 
-    // Карта не перехватывает прокрутку страницы: двигать её можно после нажатия
-    const live = (on) => mapEl.classList.toggle('is-live', on);
-    $('#mapShield').addEventListener('click', () => live(true));
-    if (window.matchMedia('(hover: hover)').matches) mapEl.addEventListener('mouseleave', () => live(false));
-    document.addEventListener('pointerdown', (e) => { if (!mapEl.contains(e.target)) live(false); });
+    // Карта неподвижна: метку филиала нельзя сдвинуть или потерять, подробности — кнопкой «Открыть в 2ГИС»
   }
 
   /* ---------- Выбор города и филиала (демо-режим) ----------

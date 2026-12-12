@@ -1132,7 +1132,22 @@ input, select, textarea { caret-color: var(--accent); }
   padding: 14px 14px 40px;
   background: transparent;
   border: 0;
-  cursor: pointer;
+}
+.map__frame iframe { pointer-events: none; }
+/* карта неподвижна: кнопки +/− и подписи самой карты уводим за край (центр остаётся на месте), подпись OSM — своя */
+.map--osm .map__frame iframe { inset: -56px; width: calc(100% + 112px); height: calc(100% + 112px); }
+.map__credit { display: none; }
+.map--osm .map__credit {
+  display: block;
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, #fff 80%, transparent);
+  color: var(--ink-soft, #5b6b68);
+  font-size: 11px;
+  line-height: 1.4;
 }
 .map__hint {
   padding: 8px 14px;
@@ -1143,7 +1158,6 @@ input, select, textarea { caret-color: var(--accent); }
   font-weight: 500;
   transition: opacity 0.3s var(--ease), transform 0.3s var(--ease);
 }
-.map.is-live .map__shield { display: none; }
 .map__open {
   position: absolute;
   top: 12px;

@@ -886,6 +886,20 @@ input, select, textarea { caret-color: var(--accent); }
   box-shadow: var(--shadow);
   padding: clamp(24px, 2.6vw, 34px);
 }
+/* отзывы в 2ГИС: кнопки филиалов + ссылка */
+.reviews__more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: clamp(24px, 3vw, 36px);
+}
+.reviews__branches .chip span { background: var(--surface); }
+.reviews__link { gap: 8px; }
+.reviews__link .icon { width: 18px; height: 18px; stroke-width: 2; transition: transform 0.25s var(--ease); }
+@media (hover: hover) {
+  .reviews__link:hover .icon { transform: translate(2px, -2px); }
+}
 .review blockquote { font-size: 18px; line-height: 1.5; letter-spacing: -0.005em; text-wrap: pretty; }
 .review:first-child blockquote { font-size: clamp(19px, 1.7vw, 22px); }
 .review figcaption { margin-top: 18px; font-size: 14px; color: var(--ink-soft); }
@@ -1476,7 +1490,10 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
   .promo__card .btn { width: 100%; }
 
   /* филиалы — одна строка, листается пальцем (как категории услуг) */
-  .doctors__filter {
+  .reviews__more { flex-direction: column; align-items: stretch; }
+  .reviews__link { justify-content: center; }
+  .doctors__filter,
+  .reviews__branches {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
@@ -1484,9 +1501,12 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
     margin-bottom: 12px;
     padding: 4px clamp(20px, 4vw, 40px);
   }
-  .doctors__filter::-webkit-scrollbar { display: none; }
-  .doctors__filter .chip { flex: none; }
-  .doctors__filter .chip span { padding: 0 16px; white-space: nowrap; }
+  .doctors__filter::-webkit-scrollbar,
+  .reviews__branches::-webkit-scrollbar { display: none; }
+  .doctors__filter .chip,
+  .reviews__branches .chip { flex: none; }
+  .doctors__filter .chip span,
+  .reviews__branches .chip span { padding: 0 16px; white-space: nowrap; }
 
   /* врачи и отзывы — лента, листается пальцем */
   .doctors__list,

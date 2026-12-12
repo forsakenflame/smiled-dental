@@ -202,6 +202,7 @@
     if (/^телефон/.test(s)) return 'телефон';
     if (/^(whats|ватс)/.test(s)) return 'whatsapp';
     if (/^(точка|карта|координат)/.test(s)) return 'точка';
+    if (/^2\s*(гис|gis)|^(отзыв|пікір)/.test(s)) return '2гис';
     return s;
   };
   const parseCSV = (text) => {
@@ -269,6 +270,14 @@
     if (lat > 56 && lon < 56) [lat, lon] = [lon, lat];   // широта Казахстана — от 40 до 56
     return { lat, lon };
   };
+  // Ссылка на карточку в 2ГИС (или просто её номер) → адрес карточки без лишнего, напр. https://2gis.kz/astana/firm/700…
+  const gisLink = (v, slug) => {
+    const s = String(v || '').trim();
+    const m = s.match(/^https?:\/\/(?:www\.)?(2gis\.[a-z]+)\/(?:kk\/|ru\/)?(?:[a-z_-]+\/)*?([a-z_-]+)\/(?:gallery\/)?firm\/(\d{6,})/i);
+    if (m) return `https://${m[1]}/${m[2]}/firm/${m[3]}`;
+    const id = s.match(/^(\d{6,})$/);
+    return id ? `https://2gis.kz/${slug || 'astana'}/firm/${id[1]}` : '';
+  };
   const prettyPhone = (v) => {
     const n = digits(v);
     return n.length === 11 ? `+${n[0]} (${n.slice(1, 4)}) ${n.slice(4, 7)}-${n.slice(7, 9)}-${n.slice(9)}` : String(v || '').trim();
@@ -301,7 +310,7 @@
       .map((r) => {
         const two = (k) => ({ ru: r[k + '_ru'] || r[k + '_kk'] || '', kk: r[k + '_kk'] || r[k + '_ru'] || '' });
         const name = two('филиал'), city = two('город');
-        return { id: low(city.ru) + '/' + low(name.ru), ...name, city, addr: two('адрес'), hours: two('часы'), phone: prettyPhone(r['телефон']), whatsapp: r['whatsapp'] || '', point: parsePoint(r['точка']) };
+        return { id: low(city.ru) + '/' + low(name.ru), ...name, city, addr: two('адрес'), hours: two('часы'), phone: prettyPhone(r['телефон']), whatsapp: r['whatsapp'] || '', point: parsePoint(r['точка']), gis: r['2гис'] || '' };
       }),
     promos: (rows) => rows
       .filter((r) => isShown(r['показывать']) && (r['текст_ru'] || r['текст_kk']))
@@ -972,6 +981,7 @@
       mapEl.hidden = !!b && !b.point;   // в таблице нет точки — чужую карту не показываем
       if (mapEl.hidden) return;
       if (b) osm(b.point.lat, b.point.lon, b.city.slug || ''); else osm(lat, lon);
+      if (b && b.gis) $('#mapOpen').href = b.gis;   // есть карточка филиала в 2ГИС — ведём на неё
       if (src === before || !mapStarted) return;
       loadMap();
       if (reduceMotion || !mapEl.classList.contains('is-in')) return;
@@ -1017,7 +1027,7 @@
       const id = low(b.city.ru);
       let c = cities.find((x) => x.id === id);
       if (!c) cities.push(c = { ...(window.SMILED_CITIES || {})[id], id, ...b.city, branches: [] });
-      c.branches.push({ ...b, city: c });
+      c.branches.push({ ...b, city: c, gis: gisLink(b.gis, c.slug) });
     });
     if (mode === 'city') return cities.slice(0, 1);
     return cities;
@@ -1043,7 +1053,38 @@
     cPhone.href = 'tel:+' + cPhone.textContent.replace(/\D/g, '');
     updateWa();
     setMapPoint(branch);
+    renderReviewsLink();
   };
+
+  /* ---------- Отзывы в 2ГИС: ссылка на карточку выбранного филиала ---------- */
+  const revMore = $('#reviewsMore'), revChips = $('#reviewsBranches'), revLink = $('#reviewsLink');
+  let revKey = '';
+  const gisLang = (url) => lang === 'kk' ? url.replace(/(2gis\.[a-z]+)\//, '$1/kk/') : url;
+  function renderReviewsLink() {
+    const list = netCities().flatMap((c) => c.branches).filter((b) => b.gis);
+    const solo = gisLink((CFG.map || {}).firm2gis);
+    revMore.hidden = !list.length && !solo;
+    if (revMore.hidden) return;
+    if (!list.length) { revChips.hidden = true; revLink.href = gisLang(solo) + '/tab/reviews'; return; }
+    const cur = list.find((b) => branch && b.id === branch.id) || list[0];
+    const key = lang + list.map((b) => b.id + b.gis).join();
+    if (key !== revKey) {
+      revKey = key;
+      revChips.setAttribute('aria-label', d().net.branch);
+      revChips.innerHTML = list.map((b) => `<label class="chip"><input type="radio" name="revBranch" value="${esc(b.id)}" /><span>${esc(b[lang])}</span></label>`).join('');
+    }
+    revChips.hidden = list.length < 2;
+    revChips.querySelector(`input[value="${CSS.escape(cur.id)}"]`).checked = true;
+    revLink.href = gisLang(cur.gis) + '/tab/reviews';
+  }
+  revChips.addEventListener('change', (e) => {
+    const b = netCities().flatMap((c) => c.branches).find((x) => x.id === e.target.value);
+    if (!b) return;
+    if (netEl.hidden) { branch = b; fillBranch(); } else { pickBranch(b); renderNet(true); }
+    const on = e.target.parentNode, box = revChips.getBoundingClientRect(), r = on.getBoundingClientRect();
+    revChips.scrollTo({ left: revChips.scrollLeft + r.left - box.left - (box.width - r.width) / 2, behavior: reduceMotion ? 'auto' : 'smooth' });
+    if (!reduceMotion && revLink.animate) revLink.animate([{ transform: 'scale(0.96)' }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+  });
   const pickBranch = (b) => {
     branch = b;
     fillBranch();

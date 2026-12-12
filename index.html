@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=16" />
+  <link rel="stylesheet" href="styles.css?v=17" />
 </head>
 <body>
   <a class="skip" href="#services" data-i18n="skip">К услугам</a>
@@ -248,6 +248,14 @@
             <figcaption><span data-i18n="reviews.ex">Пример отзыва</span> · <span data-i18n="reviews.r3">детская стоматология</span></figcaption>
           </figure>
         </div>
+        <!-- ссылка на отзывы в 2ГИС: колонка «2ГИС» в листе «Филиалы»; нет ссылок — блок спрятан -->
+        <div class="reviews__more reveal" id="reviewsMore" hidden>
+          <div class="chips reviews__branches" id="reviewsBranches" role="radiogroup" hidden></div>
+          <a class="btn btn--ghost reviews__link" id="reviewsLink" href="https://2gis.kz/astana" target="_blank" rel="noopener">
+            <span data-i18n="reviews.gis">Читать отзывы в 2ГИС</span>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>
+          </a>
+        </div>
       </div>
     </section>
 
@@ -397,8 +405,8 @@
   </footer>
 
   <script src="data.js?v=8"></script>
-  <script src="i18n.js?v=8"></script>
+  <script src="i18n.js?v=9"></script>
   <script src="tooth.js?v=1"></script>
-  <script src="script.js?v=14"></script>
+  <script src="script.js?v=15"></script>
 </body>
 </html>

@@ -44,6 +44,19 @@
     if (steps) {
       steps.classList.add('steps--4');
       steps.insertAdjacentHTML('beforeend', `<li class="step reveal"><span class="step__num" aria-hidden="true">4</span><h3 data-i18n="visit.4t">${ru('visit.4t')}</h3><p data-i18n="visit.4p">${ru('visit.4p')}</p></li>`);
+      // у каждого шага — сколько он длится; под шагами — шкала всего пути в масштабе
+      if (CT['visit.1d']) {
+        steps.classList.add('steps--time');
+        steps.querySelectorAll('.step').forEach((st, i) => st.querySelector('h3').insertAdjacentHTML('beforebegin', `<span class="step__time" data-i18n="visit.${i + 1}d">${ru('visit.' + (i + 1) + 'd')}</span>`));
+        const seg = (i, w) => `<span class="tline__seg tline__seg--${i}" style="--w:${w};--k:${i - 1}"><b>${i}</b>${i === 3 ? `<span class="tline__lbl" data-i18n="visit.3t">${ru('visit.3t')}</span>` : ''}</span>`;
+        steps.insertAdjacentHTML('afterend', `
+        <div class="tline reveal" id="tline">
+          <div class="tline__head"><span data-i18n="tl.t">${ru('tl.t')}</span><b data-i18n="tl.v">${ru('tl.v')}</b></div>
+          <div class="tline__bar" aria-hidden="true">${seg(1, 1)}${seg(2, 1)}${seg(3, 5.4)}${seg(4, 1.6)}</div>
+          <div class="tline__ends" aria-hidden="true"><span data-i18n="tl.start">${ru('tl.start')}</span><span data-i18n="tl.end">${ru('tl.end')}</span></div>
+          <p class="tline__note" data-i18n="tl.n">${ru('tl.n')}</p>
+        </div>`);
+      }
     }
     // рассрочка 0-0-24 — отдельный блок после цен
     document.getElementById('services').insertAdjacentHTML('afterend', `
@@ -61,6 +74,27 @@
             <li><b>0%</b><span data-i18n="credit.2">${ru('credit.2')}</span></li>
             <li><b>24</b><span data-i18n="credit.3">${ru('credit.3')}</span></li>
           </ul>
+          ${CT['calc.k'] ? `<div class="calc" id="calc">
+            <p class="calc__k" data-i18n="calc.k">${ru('calc.k')}</p>
+            <div class="calc__grid">
+              <div class="calc__in">
+                <label class="calc__lbl" for="calcSum" data-i18n="calc.sum">${ru('calc.sum')}</label>
+                <output class="calc__sum" id="calcSumOut" for="calcSum">450 000 ₸</output>
+                <input class="calc__range" id="calcSum" type="range" min="50000" max="3000000" step="10000" value="450000" aria-label="${ru('calc.aria')}" data-i18n-aria="calc.aria" />
+                <div class="calc__scale" aria-hidden="true"><span>50 000 ₸</span><span>3 000 000 ₸</span></div>
+                <fieldset class="calc__term">
+                  <legend class="calc__lbl" data-i18n="calc.term">${ru('calc.term')}</legend>
+                  <div class="calc__chips">${[6, 12, 24].map((m) => `<label class="calc__chip"><input type="radio" name="calcTerm" value="${m}"${m === 24 ? ' checked' : ''} /><span><span>${m} <span data-i18n="calc.mo">${ru('calc.mo')}</span></span></span></label>`).join('')}</div>
+                </fieldset>
+              </div>
+              <div class="calc__out">
+                <span class="calc__lbl" data-i18n="calc.res">${ru('calc.res')}</span>
+                <p class="calc__month" aria-live="polite"><span id="calcMonth">18 800 ₸</span></p>
+                <p class="calc__note" data-i18n="calc.note">${ru('calc.note')}</p>
+                <a href="#form" class="btn btn--lg calc__go" id="calcGo" data-i18n="calc.go">${ru('calc.go')}</a>
+              </div>
+            </div>
+          </div>` : ''}
         </div>
       </div>
     </section>`);
@@ -1349,6 +1383,55 @@
     phone.value = out;
   });
 
+  /* ---------- Калькулятор рассрочки (layout: implant) ----------
+     Ползунок суммы и срок → платёж в месяц; «Записаться с этим платежом» добавляет расчёт в заявку. */
+  const calcEl = $('#calc');
+  let calcPick = null;
+  const calcLabel = () => (CT['calc.form'] ? CT['calc.form'][lang === 'kk' ? 1 : 0] : '');
+  const calcMo = () => (CT['calc.mo'] ? CT['calc.mo'][lang === 'kk' ? 1 : 0] : '');
+  const calcMonthly = (sum, m) => Math.ceil(sum / m / 100) * 100;
+  const calcText = () => `${fmt(calcPick.sum)} · ${calcPick.m} ${calcMo()} ≈ ${fmt(calcMonthly(calcPick.sum, calcPick.m))}/${calcMo()}`;
+  const formCalcEl = document.createElement('p');
+  formCalcEl.className = 'form__branch form__calc';
+  formCalcEl.hidden = true;
+  const showFormCalc = () => {
+    if (!calcPick) { formCalcEl.hidden = true; return; }
+    formCalcEl.innerHTML = `<span>${esc(calcLabel())}</span><b>${esc(calcText())}</b>`;
+    formCalcEl.hidden = false;
+  };
+  if (calcEl) {
+    $('#formBranch').after(formCalcEl);
+    const range = $('#calcSum'), sumOut = $('#calcSumOut'), monthEl = $('#calcMonth');
+    const term = () => +(calcEl.querySelector('input[name="calcTerm"]:checked') || { value: 24 }).value;
+    let shown = 0, anim = 0;
+    const update = () => {
+      const sum = +range.value, m = term(), target = calcMonthly(sum, m);
+      sumOut.textContent = fmt(sum);
+      range.style.setProperty('--f', ((sum - range.min) / (range.max - range.min) * 100).toFixed(2) + '%');
+      // платёж «докручивается» до нового значения за 0,3 с
+      cancelAnimationFrame(anim);
+      const from = shown, t0 = performance.now();
+      const step = (now) => {
+        const k = reduceMotion ? 1 : Math.min(1, (now - t0) / 300);
+        shown = Math.round(from + (target - from) * (1 - Math.pow(1 - k, 3)));
+        monthEl.textContent = fmt(k < 1 ? Math.round(shown / 100) * 100 : target);
+        if (k < 1) anim = requestAnimationFrame(step); else shown = target;
+      };
+      anim = requestAnimationFrame(step);
+    };
+    range.addEventListener('input', update);
+    calcEl.querySelectorAll('input[name="calcTerm"]').forEach((r) => r.addEventListener('change', update));
+    shown = calcMonthly(+range.value, term());
+    update();
+    $('#calcGo').addEventListener('click', () => {
+      calcPick = { sum: +range.value, m: term() };
+      showFormCalc();
+      if (!reduceMotion) formCalcEl.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 700, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' });
+    });
+    // язык сменился — строка в форме тоже
+    new MutationObserver(showFormCalc).observe(root, { attributes: true, attributeFilter: ['lang'] });
+  }
+
   /* ---------- Форма → WhatsApp ---------- */
   const form = $('#form');
   const nameInput = $('#name');
@@ -1379,6 +1462,7 @@
       `${w.name}: ${nameInput.value.trim()}`,
       `${w.phone}: ${phone.value}`,
       ...(branch ? [`${d().net.branch}: ${branchName()} (${branch.addr[lang]})`] : []),
+      ...(calcPick ? [`${calcLabel()}: ${calcText()}`] : []),
       `${w.service}: ${svc ? svc[lang] : w.anyService}`,
       `${w.time}: ${d().times[time ? time.value : 'morning']}`
     ].join('\n');
@@ -1852,6 +1936,15 @@
   });
 
   /* ---------- Прокрутка: шаги визита и зуб ---------- */
+  // шкала пути имплантации: отрезки заполняются по очереди, когда шкала показалась на экране
+  const tlineEl = $('#tline');
+  if (tlineEl) {
+    if (reduceMotion || !('IntersectionObserver' in window)) tlineEl.classList.add('is-on');
+    else {
+      const io = new IntersectionObserver(([en]) => { if (en.isIntersecting) { tlineEl.classList.add('is-on'); io.disconnect(); } }, { threshold: 0.6 });
+      io.observe(tlineEl);
+    }
+  }
   const stepsEl = $('.steps');
   const stepEls = stepsEl ? [...stepsEl.querySelectorAll('.step')] : [];
   const heroEl = $('.hero');

@@ -1413,13 +1413,17 @@
       spinW = spinEl.offsetWidth;
       window.addEventListener('resize', () => { spinW = spinEl.offsetWidth; });
     }
-    const onScan = (y, a) => {
+    const onScan = (y, a, dir) => {
+      beamEl.classList.toggle('xr__beam--up', dir > 0);
       // холст — 136% ширины зуба, квадратный, центр совпадает с центром зуба
       beamEl.style.transform = `translate3d(0, ${(-y * 0.68 * spinW).toFixed(1)}px, 0)`;
       beamEl.style.opacity = a.toFixed(3);
     };
-    try { tooth3d = window.makeTooth ? window.makeTooth(canvas, spinEl.dataset.d, { relief: CLIENT ? 1 : 0, xray: NIGHT, still: reduceMotion, onScan: NIGHT ? onScan : null }) : null; } catch (err) {}
+    try { tooth3d = window.makeTooth ? window.makeTooth(canvas, spinEl.dataset.d, { relief: CLIENT ? 1 : 0, xray: NIGHT, still: reduceMotion, onScan: NIGHT ? onScan : null,
+      onReveal: () => toothEl.classList.add('is-scanned') }) : null; } catch (err) {}
     if (!tooth3d && beamEl) beamEl.remove();
+    // без анимации или без видеокарты подписи показываем сразу
+    if (NIGHT && (!tooth3d || reduceMotion)) toothEl.classList.add('is-scanned');
     let accentRgb = [0.04, 0.48, 0.42];
     if (tooth3d) {
       toothEl.classList.add('tooth--3d');

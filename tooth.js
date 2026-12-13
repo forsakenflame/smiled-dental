@@ -147,7 +147,7 @@ window.makeTooth = (canvas, path, opts) => {
   // «рентген»: зуб прозрачный, светятся края и каналы внутри; луч сканера подсвечивает полосу
   const XFS = `
     precision highp float;
-    uniform float part; uniform float scan; uniform float beam;
+    uniform float part; uniform float scan; uniform float beam; uniform float rv; uniform float flash;
     varying vec3 vn; varying vec3 vp; varying float vy;
     void main() {
       vec3 n = normalize(vn);
@@ -156,10 +156,16 @@ window.makeTooth = (canvas, path, opts) => {
       vec3 glow = vec3(0.56, 0.89, 0.71);
       float a = part < 0.5 ? 0.03 + 0.4 * pow(e, 2.4) : 0.09 + 0.5 * pow(e, 1.5);
       float d = vy - scan;
+      // появление: луч идёт вверх — за ним проступает бледный контур; идёт вниз — зуб проявляется целиком
+      float m = 1.0;
+      if (rv > 0.5) m = (1.0 - smoothstep(-0.1, 0.03, d)) * (part < 0.5 ? 0.45 : 0.2);
+      else if (rv < -0.5) m = mix(part < 0.5 ? 0.45 : 0.2, 1.0, smoothstep(-0.03, 0.1, d));
+      a *= m;
+      float td = rv > 0.5 ? -d : d;                      // хвост свечения всегда позади луча
       float band = exp(-d * d / 0.0011) * beam;
-      float trail = smoothstep(0.0, 0.08, d) * smoothstep(0.55, 0.0, d) * beam;
-      a += band * (part < 0.5 ? 0.5 : 0.8) + trail * (part < 0.5 ? 0.05 : 0.22);
-      vec3 col = mix(glow, vec3(1.0), clamp(band * 0.7 + part * 0.25, 0.0, 1.0));
+      float trail = smoothstep(0.0, 0.08, td) * smoothstep(0.55, 0.0, td) * beam;
+      a += band * (part < 0.5 ? 0.5 : 0.8) + trail * (part < 0.5 ? 0.05 : 0.22) + flash * (part < 0.5 ? 0.14 : 0.3);
+      vec3 col = mix(glow, vec3(1.0), clamp(band * 0.7 + part * 0.25 + flash * 0.4, 0.0, 1.0));
       gl_FragColor = vec4(col * a, a);
     }`;
   const XRAY = !!(opts && opts.xray);
@@ -184,7 +190,8 @@ window.makeTooth = (canvas, path, opts) => {
 
   const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
   if (!gl) return null;
-  let meshes, loc, args = null, scanY = 2, beamA = 0;
+  const INTRO = XRAY && !(opts && opts.still);
+  let meshes, loc, args = null, scanY = INTRO ? -1.3 : 2, beamA = 0, rv = INTRO ? 1 : 0, flash = 0;
 
   const init = () => {
     const prog = gl.createProgram();
@@ -202,7 +209,8 @@ window.makeTooth = (canvas, path, opts) => {
       m.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.index, gl.STATIC_DRAW);
     });
     loc = { p: gl.getAttribLocation(prog, 'p'), n: gl.getAttribLocation(prog, 'n'), r: gl.getUniformLocation(prog, 'r'), view: gl.getUniformLocation(prog, 'view'), accent: gl.getUniformLocation(prog, 'accent'),
-      part: gl.getUniformLocation(prog, 'part'), scan: gl.getUniformLocation(prog, 'scan'), beam: gl.getUniformLocation(prog, 'beam') };
+      part: gl.getUniformLocation(prog, 'part'), scan: gl.getUniformLocation(prog, 'scan'), beam: gl.getUniformLocation(prog, 'beam'),
+      rv: gl.getUniformLocation(prog, 'rv'), flash: gl.getUniformLocation(prog, 'flash') };
     gl.enableVertexAttribArray(loc.p);
     gl.enableVertexAttribArray(loc.n);
     if (XRAY) {
@@ -230,6 +238,8 @@ window.makeTooth = (canvas, path, opts) => {
     gl.uniform3f(loc.accent, accent[0], accent[1], accent[2]);
     gl.uniform1f(loc.scan, scanY);
     gl.uniform1f(loc.beam, beamA);
+    gl.uniform1f(loc.rv, rv);
+    gl.uniform1f(loc.flash, flash);
     meshes.forEach((m, i) => {
       gl.bindBuffer(gl.ARRAY_BUFFER, m.vb);
       gl.vertexAttribPointer(loc.p, 3, gl.FLOAT, false, 24, 0);
@@ -240,21 +250,37 @@ window.makeTooth = (canvas, path, opts) => {
     });
   };
 
-  // луч сканера: проходит сверху вниз за ~3,4 с, потом пауза; на странице его линию двигает opts.onScan
-  if (XRAY && !opts.still) {
-    const T = 4600, MOVE = 0.74, DELAY = 1800, t0 = performance.now();
-    let raf = 0, seen = true;
+  // сначала появление: луч снизу вверх (контур), сверху вниз (зуб целиком), вспышка;
+  // потом обычный луч сверху вниз за ~3,4 с с паузой; на странице его линию двигает opts.onScan
+  if (INTRO) {
+    const T = 4600, MOVE = 0.74, S = 900, UP = 1300, DOWN = 1400, END = S + UP + DOWN, PAUSE = 2600, t0 = performance.now();
+    let raf = 0, seen = true, done = false;
     const smooth = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     const tick = (now) => {
       raf = 0;
-      const ms = now - t0 - DELAY;
-      if (ms > 0) {
-        const ph = (ms % T) / T, k = Math.min(1, ph / MOVE);
-        scanY = 1.05 - 2.1 * smooth(k);
-        beamA = ph >= MOVE ? 0 : Math.min(1, ph / 0.08, (MOVE - ph) / 0.1);
-        if (opts.onScan) opts.onScan(scanY, beamA);
-        if (args) draw(...args);
+      const el = now - t0;
+      let dir = -1;
+      if (el < S) { rv = 1; scanY = -1.3; beamA = 0; dir = 1; }
+      else if (el < S + UP) {
+        const k = (el - S) / UP;
+        rv = 1; dir = 1; scanY = -1.05 + 2.1 * smooth(k); beamA = Math.min(1, k / 0.06);
+      } else if (el < END) {
+        const k = (el - S - UP) / DOWN;
+        rv = -1; scanY = 1.05 - 2.1 * smooth(k); beamA = Math.min(1, (1 - k) / 0.08);
+      } else {
+        rv = 0;
+        flash = Math.max(0, 1 - (el - END) / 900) ** 2;
+        if (!done) { done = true; if (opts.onReveal) opts.onReveal(); }
+        const ms = el - END - PAUSE;
+        scanY = 2; beamA = 0;
+        if (ms > 0) {
+          const ph = (ms % T) / T, k = Math.min(1, ph / MOVE);
+          scanY = 1.05 - 2.1 * smooth(k);
+          beamA = ph >= MOVE ? 0 : Math.min(1, ph / 0.08, (MOVE - ph) / 0.1);
+        }
       }
+      if (opts.onScan) opts.onScan(scanY, beamA, dir);
+      if (args) draw(...args);
       if (seen) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);

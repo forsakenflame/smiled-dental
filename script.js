@@ -21,6 +21,60 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = (sel) => document.querySelector(sel);
 
+  /* ---------- Своя структура личной страницы (clients.js → layout) ----------
+     Делается до сбора переводов: новые блоки и тексты сразу работают на двух языках.
+     CLIENT.text: { ключ: [русский, казахский] } — заменяет общие тексты и даёт тексты новым блокам. */
+  const CT = (CLIENT && CLIENT.text) || {};
+  if (CLIENT && CLIENT.layout === 'implant') {
+    // русский — прямо в разметку, казахский — в словарь переводов
+    Object.keys(CT).forEach((k) => { KK[k] = CT[k][1]; });
+    const ru = (k) => (CT[k] ? CT[k][0] : '');
+    document.querySelectorAll('[data-i18n]').forEach((el) => { if (CT[el.dataset.i18n]) el.innerHTML = ru(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-aria]').forEach((el) => { if (CT[el.dataset.i18nAria]) el.setAttribute('aria-label', ru(el.dataset.i18nAria)); });
+    // «Как это проходит» ведёт к шагам имплантации
+    const second = document.querySelector('.hero__actions .btn--ghost');
+    if (second) second.setAttribute('href', '#visit');
+    // четвёртый шаг имплантации
+    const steps = document.querySelector('.steps');
+    if (steps) {
+      steps.classList.add('steps--4');
+      steps.insertAdjacentHTML('beforeend', `<li class="step reveal"><span class="step__num" aria-hidden="true">4</span><h3 data-i18n="visit.4t">${ru('visit.4t')}</h3><p data-i18n="visit.4p">${ru('visit.4p')}</p></li>`);
+    }
+    // рассрочка 0-0-24 — отдельный блок после цен
+    document.getElementById('services').insertAdjacentHTML('afterend', `
+    <section class="section credit" id="credit" aria-labelledby="creditTitle">
+      <div class="container">
+        <div class="credit__card reveal">
+          <div class="credit__text">
+            <p class="credit__kicker" data-i18n="credit.k">${ru('credit.k')}</p>
+            <h2 class="credit__title" id="creditTitle" data-i18n="credit.t">${ru('credit.t')}</h2>
+            <p class="credit__lead" data-i18n="credit.p">${ru('credit.p')}</p>
+            <a href="#booking" class="btn btn--lg credit__btn" data-i18n="cta">Записаться</a>
+          </div>
+          <ul class="credit__nums">
+            <li><b>0&nbsp;₸</b><span data-i18n="credit.1">${ru('credit.1')}</span></li>
+            <li><b>0%</b><span data-i18n="credit.2">${ru('credit.2')}</span></li>
+            <li><b>24</b><span data-i18n="credit.3">${ru('credit.3')}</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>`);
+    // два города — после врачей; карточки рисуются из листа «Филиалы» (renderCities)
+    document.getElementById('doctors').insertAdjacentHTML('afterend', `
+    <section class="section cities" id="cities">
+      <div class="container">
+        <div class="section__head reveal">
+          <h2 class="section__title" data-i18n="cities.t">${ru('cities.t')}</h2>
+          <p class="section__lead" data-i18n="cities.p">${ru('cities.p')}</p>
+        </div>
+        <ul class="cities__list" id="citiesList"></ul>
+      </div>
+    </section>`);
+    // акция — перед ценами, а не между «почему мы» и шагами
+    const promoSec = document.getElementById('promo');
+    if (promoSec) document.getElementById('services').before(promoSec);
+  }
+
   /* ---------- Сайт всегда открывается сверху ---------- */
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
@@ -1150,8 +1204,30 @@
       ${cities.length > 1 ? `<div class="chips net__cities" role="radiogroup" aria-label="${esc(n.city)}">${cities.map((c) => `<label class="chip"><input type="radio" name="netCity" value="${c.id}"${c === city ? ' checked' : ''} /><span>${esc(c[lang])}</span></label>`).join('')}</div>` : ''}
       <div class="net__list" role="radiogroup" aria-labelledby="netTitle">${branchCards(city)}</div>`;
     fillBranch();
+    renderCities(cities);
     return true;
   };
+  /* ---------- Блок «Два города» (личная страница со своей структурой) ---------- */
+  const citiesEl = $('#citiesList');
+  function renderCities(cities) {
+    if (!citiesEl) return;
+    const go = CT['cities.go'] ? CT['cities.go'][lang === 'kk' ? 1 : 0] : '';
+    citiesEl.innerHTML = cities.map((c, i) => c.branches.map((b) => `
+      <li class="city">
+        <span class="city__num" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>
+        <h3 class="city__name">${esc(c[lang])}</h3>
+        <p class="city__addr">${esc(b.addr[lang])}</p>
+        <p class="city__hours">${esc(b.hours[lang])}</p>
+        ${b.phone ? `<a class="city__phone link" href="tel:+${b.phone.replace(/\D/g, '')}">${esc(b.phone)}</a>` : ''}
+        <a href="#booking" class="btn btn--primary city__go" data-branch="${esc(b.id)}">${esc(go)}</a>
+      </li>`).join('')).join('');
+  }
+  if (citiesEl) citiesEl.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-branch]');
+    if (!a) return;
+    const b = netCities().flatMap((c) => c.branches).find((x) => x.id === a.dataset.branch);
+    if (b) { pickBranch(b); renderNet(true); }
+  });
   netEl.addEventListener('change', (e) => {
     const cities = netCities();
     if (e.target.name === 'netCity') {

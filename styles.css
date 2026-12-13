@@ -1899,8 +1899,96 @@ html[data-look='night'] .footer .logo--z3 .logo__mark { color: var(--on-night); 
 html[data-look='night'] .footer__legal { color: rgba(232, 246, 238, 0.55); }
 html[data-look='night'] .footer__legal p:first-child { color: var(--on-night); }
 
+/* ---------- Своя структура (layout: implant): 4 шага, рассрочка, два города ---------- */
+.steps--4 { grid-template-columns: repeat(4, 1fr); }
+
+.credit__card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  gap: clamp(28px, 4vw, 64px);
+  padding: clamp(32px, 5vw, 64px);
+  border-radius: var(--r);
+  overflow: hidden;
+  color: var(--on-night, #fff);
+  background:
+    radial-gradient(50% 120% at 100% 50%, rgba(46, 150, 100, 0.32), transparent 70%),
+    linear-gradient(140deg, var(--night, #08190f), var(--night-2, #0c2a1c));
+  box-shadow: 0 30px 60px -32px rgba(4, 20, 12, 0.6);
+}
+/* та же сетка «снимка», что на первом экране */
+.credit__card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgba(170, 235, 200, 0.06) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgba(170, 235, 200, 0.06) 1px, transparent 1px) 0 0 / 44px 44px;
+  -webkit-mask-image: radial-gradient(60% 90% at 85% 50%, #000, transparent);
+  mask-image: radial-gradient(60% 90% at 85% 50%, #000, transparent);
+  pointer-events: none;
+}
+.credit__text, .credit__nums { position: relative; }
+.credit__kicker { font-size: 13px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--glow, #8fe3b6); }
+.credit__title { margin-top: 12px; font-size: clamp(1.8rem, 3.2vw, 2.7rem); line-height: 1.08; font-weight: 600; letter-spacing: -0.03em; text-wrap: balance; }
+.credit__lead { margin-top: 12px; color: var(--on-night-soft, rgba(255, 255, 255, 0.7)); }
+.credit__btn { margin-top: 26px; background: #eaf7f0; color: #0b2e1e; }
+@media (hover: hover) {
+  .credit__btn:hover { background: #fff; transform: translateY(-1px); }
+}
+.credit__nums { display: grid; grid-template-columns: repeat(3, 1fr); }
+.credit__nums li { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 8px 6px; }
+.credit__nums li + li { border-left: 1px solid rgba(232, 246, 238, 0.16); }
+.credit__nums b {
+  font-size: clamp(2.4rem, 5vw, 4.2rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--glow, #8fe3b6);
+  text-shadow: 0 0 28px rgba(143, 227, 182, 0.35);
+  white-space: nowrap;
+}
+.credit__nums span { font-size: 14px; color: var(--on-night-soft, rgba(255, 255, 255, 0.7)); }
+
+.cities__list { display: grid; grid-template-columns: repeat(2, 1fr); gap: clamp(16px, 2vw, 24px); }
+.city {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(24px, 3vw, 36px);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.city::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 20%, transparent));
+}
+.city__num { font-size: 13px; font-weight: 600; letter-spacing: 0.2em; color: var(--accent); }
+.city__name { margin-top: 10px; font-size: clamp(1.8rem, 3vw, 2.4rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
+.city__addr { margin-top: 14px; font-weight: 500; }
+.city__hours { margin-top: 4px; color: var(--ink-soft); font-size: 15px; }
+.city__phone { margin-top: 10px; display: inline-flex; align-items: center; min-height: 44px; }
+.city__go { margin-top: auto; }
+.city__phone + .city__go, .city__hours + .city__go { margin-top: 18px; }
+
 @media (max-width: 960px) {
   html[data-look='night'] .hero { padding-bottom: clamp(96px, 16vw, 130px); }
+  .credit__card { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .steps--4 { grid-template-columns: 1fr; }
+  .cities__list { grid-template-columns: 1fr; }
+  .credit__nums { order: -1; }
+  .credit__btn { width: 100%; }
 }
 @media (max-width: 420px) {
   .logo--z3 .logo__word small { display: none; }
@@ -1908,4 +1996,7 @@ html[data-look='night'] .footer__legal p:first-child { color: var(--on-night); }
 @media (prefers-reduced-motion: reduce) {
   .scan__beam, .scan__glow { animation: none; }
   .scan__beam { opacity: 0; }
+}
+@media (min-width: 701px) {
+  html[data-look='night'] .hero__title em { white-space: nowrap; }
 }

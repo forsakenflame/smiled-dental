@@ -1975,12 +1975,13 @@
       const box = stepsEl.getBoundingClientRect();
       let p;
       if (stepsEl.classList.contains('steps--v')) p = (vh * 0.72 - box.top - 26) / stepLen;
-      else p = (vh * 0.88 - box.top) / (vh * 0.42);
+      else p = (vh * 0.92 - box.top) / (vh * 0.3);   // линия дорисована, когда шаги в верхних ~60% экрана
       p = reduceMotion ? 1 : Math.max(0, Math.min(1, p));
-      stepsEl.style.setProperty('--p', p.toFixed(4));
+      stepsEl.style.setProperty('--sp', p.toFixed(4));   // не --p: это имя занято слайдером «до/после» (@property)
       stepEls.forEach((st, i) => { const on = p > 0 && p >= stepMarks[i] - 0.001; st.classList.toggle('is-lit', on); if (!on) st.classList.remove('quiet'); });
     }
-    if (heroArt && !reduceMotion) {
+    // тёмный облик (Z3): зуб при прокрутке не наклоняется и не уплывает
+    if (heroArt && !reduceMotion && !NIGHT) {
       const t = Math.max(0, Math.min(1, window.scrollY / (heroEl.offsetHeight || vh)));
       heroArt.style.setProperty('--ts', t.toFixed(4));
     }

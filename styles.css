@@ -837,7 +837,7 @@ input, select, textarea { caret-color: var(--accent); }
   border-radius: 2px;
   background: var(--accent);
   transform-origin: left center;
-  transform: scaleX(var(--p, 0));
+  transform: scaleX(var(--sp, 0));
 }
 /* Линия всегда под шагами: шаг целиком выше неё (z-index 1), а не только кружок.
    Иначе пока шаг «въезжает» (.reveal с transform), он рисуется в своём слое
@@ -1579,7 +1579,7 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
     width: 2px;
     height: auto;
     transform-origin: center top;
-    transform: scaleY(var(--p, 0));
+    transform: scaleY(var(--sp, 0));
   }
   .map { height: 240px; }
   .map__shield { padding-bottom: 54px; }
@@ -2853,3 +2853,18 @@ html[data-layout='clinic'] .nav__link { white-space: nowrap; }
   .calc__grid { grid-template-columns: minmax(0, 1fr); }
 }
 .calc, .calc__in, .calc__out { min-width: 0; }
+
+/* Z3: заголовок дальше от зуба со сносками */
+@media (min-width: 961px) {
+  html[data-look='night'] .hero__inner { grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); column-gap: clamp(72px, 7.5vw, 128px); }
+  html[data-look='night'] .tooth { width: min(100%, 400px); }
+}
+@media (min-width: 961px) and (max-width: 1180px) {
+  html[data-look='night'] .hero__inner { column-gap: 100px; }
+  html[data-look='night'] .tooth { width: min(100%, 320px); }
+  html[data-look='night'] .hero__title { font-size: clamp(2.5rem, 4.6vw, 3.4rem); }
+}
+
+/* Z3: расстояния между блоками ровнее и меньше */
+html[data-layout='implant'] .section { padding-block: clamp(36px, 4vw, 52px); }
+html[data-layout='implant'] .promo { padding-block: clamp(28px, 3vw, 40px) clamp(36px, 4vw, 52px); }

@@ -14,6 +14,9 @@
     if (CLIENT.whatsapp) CFG.whatsapp = CLIENT.whatsapp;
     if (CLIENT.look) root.dataset.look = CLIENT.look;
     if (CLIENT.installment) CFG.installment = CLIENT.installment;   // свой облик страницы (например, тёмный первый экран)
+    if (CLIENT.gallery) FALLBACK.gallery = CLIENT.gallery;          // фото клиники, «до/после», документы
+    if (CLIENT.sheets) Object.assign(CFG.sheets = CFG.sheets || {}, CLIENT.sheets);
+    if (CLIENT.layout) root.dataset.layout = CLIENT.layout;
   }
   const NIGHT = !!CLIENT && CLIENT.look === 'night';
   const KK = window.I18N_KK || {};
@@ -26,12 +29,13 @@
      Делается до сбора переводов: новые блоки и тексты сразу работают на двух языках.
      CLIENT.text: { ключ: [русский, казахский] } — заменяет общие тексты и даёт тексты новым блокам. */
   const CT = (CLIENT && CLIENT.text) || {};
+  // русский — прямо в разметку, казахский — в словарь переводов
+  Object.keys(CT).forEach((k) => { KK[k] = CT[k][1]; });
+  const ru = (k) => (CT[k] ? CT[k][0] : '');
+  document.querySelectorAll('[data-i18n]').forEach((el) => { if (CT[el.dataset.i18n]) el.innerHTML = ru(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => { if (CT[el.dataset.i18nAria]) el.setAttribute('aria-label', ru(el.dataset.i18nAria)); });
+  if (CLIENT && CLIENT.layout === 'clinic') buildClinicLayout(ru);
   if (CLIENT && CLIENT.layout === 'implant') {
-    // русский — прямо в разметку, казахский — в словарь переводов
-    Object.keys(CT).forEach((k) => { KK[k] = CT[k][1]; });
-    const ru = (k) => (CT[k] ? CT[k][0] : '');
-    document.querySelectorAll('[data-i18n]').forEach((el) => { if (CT[el.dataset.i18n]) el.innerHTML = ru(el.dataset.i18n); });
-    document.querySelectorAll('[data-i18n-aria]').forEach((el) => { if (CT[el.dataset.i18nAria]) el.setAttribute('aria-label', ru(el.dataset.i18nAria)); });
     // «Как это проходит» ведёт к шагам имплантации
     const second = document.querySelector('.hero__actions .btn--ghost');
     if (second) second.setAttribute('href', '#visit');
@@ -97,6 +101,80 @@
     // акция — перед ценами, а не между «почему мы» и шагами
     const promoSec = document.getElementById('promo');
     if (promoSec) document.getElementById('services').before(promoSec);
+  }
+
+  /* ---------- Своя структура «clinic» (NaviDent): как у сайтов клиник ----------
+     О клинике с фото → направления → … → «до/после» → лицензия и сертификаты.
+     Фото и документы — из листа «Галерея» (или clients.js → gallery). */
+  function buildClinicLayout(ru) {
+    const T = (k, fallback = '') => ru(k) || fallback;
+    const chev = (dir) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${dir < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg>`;
+    // меню: как у клиник — о клинике, цены, врачи, работы, отзывы, контакты
+    const nav = document.getElementById('nav');
+    const cta = nav.querySelector('.nav__cta');
+    const old = Object.fromEntries([...nav.querySelectorAll('.nav__link')].map((a) => [a.dataset.i18n, a.innerHTML]));
+    nav.querySelectorAll('.nav__link').forEach((a) => a.remove());
+    [['about', 'nav.about'], ['services', 'nav.prices'], ['doctors', 'nav.doctors'], ['works', 'nav.works'], ['reviews', 'nav.reviews'], ['booking', 'nav.contacts']]
+      .forEach(([id, k]) => cta.insertAdjacentHTML('beforebegin', `<a href="#${id}" class="nav__link" data-i18n="${k}">${T(k, old[k])}</a>`));
+
+    const check = '<svg class="checks__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>';
+    document.querySelector('.why').insertAdjacentHTML('afterend', `
+    <section class="section about" id="about" aria-labelledby="aboutTitle">
+      <div class="container about__inner">
+        <div class="about__media reveal" id="aboutMedia">
+          <div class="slides" id="aboutSlides" aria-roledescription="carousel" aria-label="${T('about.photo')}" data-i18n-aria="about.photo">
+            <div class="slides__track" id="aboutTrack" aria-live="polite"></div>
+            <p class="slides__cap" id="aboutCap"></p>
+            <button class="slides__arrow slides__arrow--prev" type="button" aria-label="${T('lb.prev')}" data-i18n-aria="lb.prev">${chev(-1)}</button>
+            <button class="slides__arrow slides__arrow--next" type="button" aria-label="${T('lb.next')}" data-i18n-aria="lb.next">${chev(1)}</button>
+            <div class="slides__dots" id="aboutDots"></div>
+          </div>
+        </div>
+        <div class="about__text">
+          <p class="kicker reveal" data-i18n="about.k">${T('about.k')}</p>
+          <h2 class="section__title reveal" id="aboutTitle" data-i18n="about.t">${T('about.t')}</h2>
+          <p class="section__lead reveal" data-i18n="about.p">${T('about.p')}</p>
+          <ul class="checks">${[1, 2, 3].map((i) => `<li class="reveal">${check}<span data-i18n="about.${i}">${T('about.' + i)}</span></li>`).join('')}</ul>
+          <a href="#booking" class="btn btn--ghost about__go reveal" data-i18n="about.go">${T('about.go')}</a>
+        </div>
+      </div>
+    </section>`);
+
+    document.getElementById('visit').insertAdjacentHTML('afterend', `
+    <section class="section dirs" id="dirs" aria-labelledby="dirsTitle">
+      <div class="container">
+        <div class="section__head reveal">
+          <h2 class="section__title" id="dirsTitle" data-i18n="dirs.t">${T('dirs.t')}</h2>
+          <p class="section__lead" data-i18n="dirs.p">${T('dirs.p')}</p>
+        </div>
+        <ul class="dirs__list" id="dirsList"></ul>
+      </div>
+    </section>`);
+
+    document.getElementById('doctors').insertAdjacentHTML('afterend', `
+    <section class="section works" id="works" aria-labelledby="worksTitle" hidden>
+      <div class="container">
+        <div class="section__head reveal">
+          <h2 class="section__title" id="worksTitle" data-i18n="works.t">${T('works.t')}</h2>
+          <p class="section__lead" data-i18n="works.p">${T('works.p')}</p>
+          <p class="works__note" id="worksNote"><span class="tag" data-i18n="sample">${T('sample')}</span> <span data-i18n="works.note">${T('works.note')}</span></p>
+        </div>
+        <ul class="works__list" id="worksList"></ul>
+      </div>
+    </section>`);
+
+    const license = document.querySelector('.footer [data-i18n="footer.license"]');
+    document.getElementById('faq').insertAdjacentHTML('beforebegin', `
+    <section class="section docs" id="docs" aria-labelledby="docsTitle" hidden>
+      <div class="container docs__inner">
+        <div class="section__head reveal">
+          <h2 class="section__title" id="docsTitle" data-i18n="docs.t">${T('docs.t')}</h2>
+          <p class="section__lead" data-i18n="docs.p">${T('docs.p')}</p>
+          ${license ? `<p class="docs__license"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg><span data-i18n="footer.license">${license.innerHTML}</span></p>` : ''}
+        </div>
+        <ul class="docs__list" id="docsList"></ul>
+      </div>
+    </section>`);
   }
 
   /* ---------- Сайт всегда открывается сверху ---------- */
@@ -244,7 +322,7 @@
       if (entry.isIntersecting) navLinks.forEach((l) => l.classList.toggle('is-active', l.getAttribute('href') === '#' + entry.target.id));
     });
   }, { rootMargin: '-45% 0px -50% 0px' });
-  ['services', 'doctors', 'visit', 'faq', 'booking'].forEach((id) => { const s = document.getElementById(id); if (s) navObserver.observe(s); });
+  ['about', 'services', 'doctors', 'works', 'reviews', 'visit', 'faq', 'booking'].forEach((id) => { const s = document.getElementById(id); if (s) navObserver.observe(s); });
 
   /* ---------- Появление при прокрутке ---------- */
   const revealObserver = new IntersectionObserver((entries) => {
@@ -292,6 +370,9 @@
     if (/^(whats|ватс)/.test(s)) return 'whatsapp';
     if (/^(точка|карта|координат)/.test(s)) return 'точка';
     if (/^2\s*(гис|gis)|^(отзыв|пікір)/.test(s)) return '2гис';
+    if (/^(раздел|бөлім)/.test(s)) return 'раздел';
+    if (/^(после|кейін)/.test(s)) return 'после';
+    if (/^(подпис|жазу)/.test(s)) return 'подпись' + l;
     return s;
   };
   const parseCSV = (text) => {
@@ -341,11 +422,11 @@
     const m = /^https?:\/\/(?:drive|docs)\.google\.com\/.*?(?:\/d\/|[?&]id=)([\w-]{20,})/.exec(v);
     return m ? m[1] : '';
   };
-  const photoSrc = (v) => {
+  const photoSrc = (v, w = 400) => {
     const s = String(v || '').trim();
     const id = driveId(s);
-    if (id) return `https://lh3.googleusercontent.com/d/${id}=w400`;
-    return /^https?:\/\/|^img\/|^art-\d+$/.test(s) ? s : '';
+    if (id) return `https://lh3.googleusercontent.com/d/${id}=w${w}`;
+    return /^https?:\/\/|^img\/|^art-[\w-]+$/.test(s) ? s : '';
   };
 
   // Точка на карте: «51.0966, 71.4262» (так копирует Google Карта) или ссылка 2ГИС (там сначала долгота).
@@ -404,14 +485,23 @@
     promos: (rows) => rows
       .filter((r) => isShown(r['показывать']) && (r['текст_ru'] || r['текст_kk']))
       .map((r) => ({ ru: r['текст_ru'] || r['текст_kk'], kk: r['текст_kk'] || r['текст_ru'], until: parseDate(r['до']) }))
-      .filter((p) => !p.until || p.until >= new Date())
+      .filter((p) => !p.until || p.until >= new Date()),
+    // лист «Галерея»: раздел (клиника / работы / документы), фото (или «до»), после, подпись
+    gallery: (rows) => rows
+      .filter((r) => isShown(r['показывать']) && photoSrc(r['фото']))
+      .map((r) => {
+        const k = low(r['раздел']);
+        const type = /док|лиценз|сертиф|диплом|құжат/.test(k) ? 'docs' : /работ|^до([^а-яё]|$)|жұмыс/.test(k) ? 'works' : 'clinic';
+        return { type, src: photoSrc(r['фото'], 1600), after: photoSrc(r['после'], 1600), ru: r['подпись_ru'] || r['подпись_kk'] || '', kk: r['подпись_kk'] || r['подпись_ru'] || '' };
+      })
+      .filter((g) => g.type !== 'works' || g.after)
   };
 
-  const data = { services: [], doctors: [], promos: [], branches: [] };
+  const data = { services: [], doctors: [], promos: [], branches: [], gallery: [] };
   const load = (key, text) => {
     if (/^\s*</.test(text || '')) return false; // вместо таблицы пришла страница (ошибка или вход в Google)
     const list = normalize[key](parseCSV(text));
-    if (!list.length && key !== 'promos') return false; // пустую или сломанную таблицу не принимаем
+    if (!list.length && key !== 'promos' && key !== 'gallery') return false; // пустую или сломанную таблицу не принимаем
     data[key] = list;
     return true;
   };
@@ -442,6 +532,7 @@
       if (key === 'doctors') renderDoctors(false);
       if (key === 'promos') renderPromo();
       if (key === 'branches') { renderNet(true); renderDoctors(false); }
+      if (key === 'gallery') renderGallery();
     }).catch(() => { /* нет сети или таблица недоступна — остаёмся на текущих данных */ });
   });
 
@@ -767,6 +858,453 @@
     serviceSel.value = [...serviceSel.options].some((o) => o.value === keep) ? keep : '';
   };
 
+  /* =========================================================
+     ГАЛЕРЕЯ (структура «clinic»): фото клиники, направления,
+     «до / после», документы и просмотр на весь экран
+     ========================================================= */
+  const tx = (k) => (lang === 'kk' && KK[k]) || (CT[k] ? CT[k][0] : '');
+  const isArt = (s) => /^art-/.test(s || '');
+  let artN = 0;
+
+  /* Нарисованные заглушки: комнаты клиники, улыбки «до/после», документы.
+     Цвета — от цвета сайта (классы ga-*), поэтому подходят к любой клинике. */
+  const plant = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-14 0l4-30h20l4 30Z" fill="#fff"/><path d="M-10-30h20" stroke="#dfe5ee" stroke-width="3"/>
+    <g fill="#6fae96"><ellipse cx="-12" cy="-52" rx="7" ry="20" transform="rotate(-28 -12 -52)"/><ellipse cx="11" cy="-56" rx="7" ry="22" transform="rotate(24 11 -56)"/></g>
+    <g fill="#4f927b"><ellipse cx="0" cy="-64" rx="7" ry="26"/><ellipse cx="-4" cy="-44" rx="5" ry="14" transform="rotate(-50 -4 -44)"/></g></g>`;
+  const ROOMS = {
+    1: () => `<rect width="400" height="300" fill="#f3f6fa"/><rect y="222" width="400" height="78" fill="#e4e9f0"/><path d="M0 222h400" stroke="#d3dae4" stroke-width="2"/>
+      <path d="M0 262h400M0 290h400" stroke="#dbe1ea" stroke-width="1.5"/>
+      <rect x="112" y="46" width="176" height="96" rx="16" class="ga-soft"/>
+      <g transform="translate(200 90)" class="ga-acc"><path d="M-13-22c-9 0-14 7-14 16 0 8 3 13 5 23 1 7 3 12 7 12s4-7 6-12c1-4 2-6 4-6s3 2 4 6c2 5 2 12 6 12s6-5 7-12c2-10 5-15 5-23 0-9-5-16-14-16-4 0-6 2-8 2s-4-2-8-2Z"/></g>
+      <rect x="174" y="122" width="52" height="5" rx="2.5" class="ga-mid"/>
+      ${[132, 200, 268].map((x) => `<path d="M${x} 0v20" stroke="#c6cfdb" stroke-width="2"/><path d="M${x - 15} 34a15 15 0 0 1 30 0Z" class="ga-deep"/><ellipse cx="${x}" cy="36" rx="9" ry="3" fill="#fff6d8"/>`).join('')}
+      <rect x="62" y="158" width="276" height="16" rx="8" fill="#dbe2eb"/>
+      <rect x="72" y="170" width="256" height="62" rx="12" fill="#fff"/>
+      <rect x="72" y="204" width="256" height="7" class="ga-acc"/>
+      <rect x="236" y="126" width="46" height="32" rx="5" fill="#2b3442"/><rect x="240" y="130" width="38" height="24" rx="2" class="ga-mid" opacity=".55"/><rect x="255" y="157" width="8" height="3" fill="#2b3442"/>
+      <rect x="110" y="146" width="30" height="12" rx="3" fill="#fff"/><rect x="113" y="140" width="24" height="7" rx="2" class="ga-soft"/>
+      ${plant(358, 230, 1.15)}${plant(36, 232, 0.8)}`,
+    2: () => `<rect width="400" height="300" fill="#f3f6fa"/><rect y="226" width="400" height="74" fill="#e4e9f0"/><path d="M0 226h400" stroke="#d3dae4" stroke-width="2"/>
+      <rect x="30" y="38" width="118" height="124" rx="10" fill="#fff"/><rect x="38" y="46" width="102" height="108" rx="6" fill="#dce8f4"/>
+      ${[0, 1, 2, 3, 4, 5, 6].map((i) => `<path d="M38 ${58 + i * 14}h102" stroke="#fff" stroke-width="3" opacity=".8"/>`).join('')}
+      <rect x="296" y="140" width="84" height="86" rx="8" fill="#fff"/><rect x="290" y="132" width="96" height="12" rx="6" fill="#dbe2eb"/><path d="M338 152v66" stroke="#e4e9f0" stroke-width="2"/><rect x="328" y="176" width="3" height="16" rx="1.5" fill="#c6cfdb"/><rect x="345" y="176" width="3" height="16" rx="1.5" fill="#c6cfdb"/>
+      <path d="M204 0v34q0 10 10 10h46" fill="none" stroke="#c6cfdb" stroke-width="6" stroke-linecap="round"/>
+      <path d="M248 52 210 150h110L282 52Z" class="ga-mid" opacity=".18"/>
+      <ellipse cx="265" cy="50" rx="24" ry="9" fill="#2b3442"/><ellipse cx="265" cy="54" rx="14" ry="3.5" fill="#fff6d8"/>
+      <rect x="176" y="200" width="70" height="26" rx="8" fill="#c9d1dc"/><rect x="200" y="168" width="22" height="36" fill="#d5dce6"/>
+      <path d="M96 176q-10 0-10 10t10 10h126q18 0 26-14l34-58q6-11-4-16t-17 6l-30 52H96Z" class="ga-acc"/>
+      <rect x="262" y="78" width="30" height="20" rx="10" transform="rotate(-58 277 88)" class="ga-deep"/>
+      <path d="M150 150v-28h40" fill="none" stroke="#c6cfdb" stroke-width="4" stroke-linecap="round"/><rect x="132" y="112" width="64" height="8" rx="4" fill="#dbe2eb"/>
+      ${plant(40, 228, 0.9)}`,
+    3: () => `<rect width="400" height="300" fill="#f3f6fa"/><rect y="226" width="400" height="74" fill="#e4e9f0"/><path d="M0 226h400" stroke="#d3dae4" stroke-width="2"/>
+      <rect x="92" y="42" width="78" height="64" rx="6" fill="#fff"/><rect x="99" y="49" width="64" height="50" rx="3" class="ga-soft"/><path d="M99 86q16-18 32-6t32-8v27H99Z" class="ga-mid"/>
+      <rect x="184" y="56" width="58" height="50" rx="6" fill="#fff"/><rect x="191" y="63" width="44" height="36" rx="3" fill="#f6efe2"/><circle cx="213" cy="81" r="10" class="ga-mid" opacity=".7"/>
+      <rect x="66" y="142" width="218" height="54" rx="18" class="ga-mid"/>
+      <rect x="58" y="184" width="234" height="36" rx="14" class="ga-acc"/>
+      <rect x="44" y="168" width="28" height="56" rx="13" class="ga-deep"/><rect x="278" y="168" width="28" height="56" rx="13" class="ga-deep"/>
+      <path d="M70 224v10M280 224v10" stroke="#9aa6b5" stroke-width="5" stroke-linecap="round"/>
+      <rect x="112" y="158" width="44" height="30" rx="10" fill="#fff" opacity=".85" transform="rotate(-8 134 173)"/>
+      <ellipse cx="340" cy="204" rx="30" ry="7" fill="#fff"/><path d="M340 210v24" stroke="#c6cfdb" stroke-width="4"/><path d="M322 236h36" stroke="#c6cfdb" stroke-width="4" stroke-linecap="round"/>
+      <rect x="328" y="188" width="22" height="14" rx="3" class="ga-soft"/>
+      <path d="M368 226V60" stroke="#c6cfdb" stroke-width="3"/><path d="M352 62a16 16 0 0 1 32 0Z" class="ga-deep"/>
+      ${plant(24, 228, 1.05)}`
+  };
+  const roomSVG = (n) => `<svg class="ga" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${(ROOMS[n] || ROOMS[1])()}</svg>`;
+
+  // улыбка: один и тот же «снимок», меняются только зубы — как настоящее фото до и после
+  const UPPER = [[20, 146], [25, 152], [28, 155], [34, 162], [34, 162], [28, 155], [25, 152], [20, 146]];
+  const LOWER = [[18, 142], [20, 146], [21, 149], [22, 151], [22, 151], [21, 149], [20, 146], [18, 142]];
+  const toothPath = (x, w, top, bottom, chip = 0) => {
+    const r = Math.min(7, w / 3);
+    return chip
+      ? `M${x} ${top}h${w}v${bottom - top - r}q0 ${r} -${r} ${r}h-${(w - 2 * r) * 0.45}l-${(w - 2 * r) * 0.3} -${chip}l-${(w - 2 * r) * 0.25} ${chip * 0.4}q-${r} 0 -${r} -${r}Z`
+      : `M${x} ${top}h${w}v${bottom - top - r}q0 ${r} -${r} ${r}h-${w - 2 * r}q-${r} 0 -${r} -${r}Z`;
+  };
+  const SMILES = {
+    1: { a: { shade: '#e4cf96', neck: '#c9a75e', stains: true }, b: {} },
+    2: { a: { missing: 5 }, b: {} },
+    3: { a: { chips: { 3: 10, 4: 6 }, shade: '#efe4c8', neck: '#d8c08c', gap: true }, b: {} },
+    4: { a: { crooked: true }, b: {} }
+  };
+  const smileSVG = (n, phase) => {
+    const o = (SMILES[n] || SMILES[1])[phase] || {};
+    const id = 'sm' + (++artN);
+    const shade = o.shade || '#fbf9f4';
+    const tooth = `fill="url(#${id}t)" stroke="#000" stroke-opacity=".13" stroke-width="1.2"`;
+    let x = 93;
+    const upper = UPPER.map(([w, b], i) => {
+      const x0 = x; x += w;
+      if (o.missing === i) return `<path d="M${x0 + 1} 100h${w - 2}v14q-${(w - 2) / 2} 7-${w - 2} 0Z" fill="#d9767a"/>`;
+      let tr = '', ww = w, xx = x0, bb = b;
+      if (o.crooked) {
+        const k = [0, 0, -3, 2, -2, 4, -1, 0][i];
+        tr = k ? ` transform="rotate(${k} ${x0 + w / 2} 104)"` : '';
+        if (i === 2) { xx += 3; ww -= 4; bb -= 7; }          // зуб «спрятался» назад
+        if (i === 5) { xx -= 3; ww += 2; bb += 3; }          // а этот вылез вперёд и налез на соседа
+        if (i === 3) { bb += 2; }
+      }
+      if (o.gap && i === 3) xx -= 2.5;
+      if (o.gap && i === 4) xx += 2.5;
+      const order = o.crooked && i === 5 ? 1 : 0;
+      return `<path data-o="${order}" d="${toothPath(xx, ww, 100, bb, (o.chips || {})[i] || 0)}" ${tooth}${tr}/>`;
+    });
+    // выступающий зуб рисуем последним — он сверху соседей
+    const up = upper.filter((t) => !t.includes('data-o="1"')).join('') + upper.filter((t) => t.includes('data-o="1"')).join('');
+    x = 116;
+    const lower = LOWER.map(([w, t], i) => {
+      const x0 = x; x += w;
+      const k = o.crooked ? [0, 2, -3, 0, 4, -2, 1, 0][i] : 0;
+      return `<path d="M${x0} 200v-${200 - t - 6}q0-6 6-6h${w - 12}q6 0 6 6v${200 - t - 6}Z" ${tooth} opacity=".92"${k ? ` transform="rotate(${k} ${x0 + w / 2} 190)"` : ''}/>`;
+    }).join('');
+    const stains = o.stains ? '<g fill="#b89150" opacity=".35"><ellipse cx="176" cy="152" rx="5" ry="3"/><ellipse cx="225" cy="150" rx="4" ry="3"/><ellipse cx="140" cy="146" rx="3" ry="2"/><ellipse cx="262" cy="146" rx="3" ry="2"/></g>' : '';
+    return `<svg class="ga" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><clipPath id="${id}c"><path d="M92 128C140 106 176 112 200 116 224 112 260 106 308 128 268 182 132 182 92 128Z"/></clipPath>
+      <linearGradient id="${id}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${o.neck || '#eadcc2'}"/><stop offset=".38" stop-color="${shade}"/><stop offset=".82" stop-color="${shade}"/><stop offset="1" stop-color="#dfe5ea"/></linearGradient>
+      <linearGradient id="${id}s" x1="0" x2="1"><stop offset="0" stop-color="#2a0f12" stop-opacity=".55"/><stop offset=".3" stop-color="#2a0f12" stop-opacity="0"/><stop offset=".7" stop-color="#2a0f12" stop-opacity="0"/><stop offset="1" stop-color="#2a0f12" stop-opacity=".55"/></linearGradient>
+      <radialGradient id="${id}f" cx=".5" cy=".4" r=".8"><stop offset="0" stop-color="#f6d6bb"/><stop offset="1" stop-color="#dfa985"/></radialGradient></defs>
+      <rect width="400" height="260" fill="url(#${id}f)"/>
+      <g transform="translate(200 138) scale(1.42) translate(-200 -138)">
+      <path d="M68 128C108 94 150 82 182 94Q200 101 218 94C250 82 292 94 332 128 292 206 108 206 68 128Z" fill="#c6716b"/>
+      <path d="M68 128C108 94 150 82 182 94Q200 101 218 94C250 82 292 94 332 128 300 118 250 108 200 112 150 108 100 118 68 128Z" fill="#b05d59"/>
+      <path d="M120 170q80 26 160 0" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="6" stroke-linecap="round"/>
+      <path d="M92 128C140 106 176 112 200 116 224 112 260 106 308 128 268 182 132 182 92 128Z" fill="#3d171b"/>
+      <g clip-path="url(#${id}c)">
+        <path d="M80 96h240v14q-60-6-120-4t-120 8Z" fill="#df8a8c"/>
+        ${lower}${up}${stains}
+        <rect x="80" y="96" width="240" height="110" fill="url(#${id}s)"/>
+        <ellipse cx="181" cy="128" rx="4" ry="11" fill="#fff" opacity=".45"/><ellipse cx="215" cy="128" rx="4" ry="11" fill="#fff" opacity=".45"/>
+      </g></g></svg>`;
+  };
+  const docSVG = (n) => {
+    const id = 'dc' + (++artN);
+    const land = n === 1;
+    const rows = (y0, k) => Array.from({ length: k }, (_, i) => `<rect x="${land ? 54 : 48}" y="${y0 + i * 16}" width="${(land ? 192 : 204) - (i % 3) * 26}" height="6" rx="3" fill="#d6dce5"/>`).join('');
+    return `<svg class="ga" viewBox="0 0 300 400" aria-hidden="true">
+      <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f1f4f8"/></linearGradient></defs>
+      <rect width="300" height="400" rx="6" fill="url(#${id})"/>
+      <rect x="16" y="16" width="268" height="368" rx="4" fill="none" class="ga-stroke" stroke-width="2"/>
+      <rect x="22" y="22" width="256" height="356" rx="3" fill="none" class="ga-stroke" stroke-width=".8" opacity=".5"/>
+      ${land
+        ? `<circle cx="150" cy="78" r="26" class="ga-soft"/><path d="M150 60l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1Z" class="ga-acc"/>
+           <rect x="80" y="122" width="140" height="10" rx="5" class="ga-acc"/><rect x="104" y="142" width="92" height="6" rx="3" class="ga-mid"/>${rows(172, 8)}`
+        : `<path d="M150 46c-24 0-40 14-40 34h80c0-20-16-34-40-34Z" class="ga-soft"/><rect x="62" y="96" width="176" height="14" rx="7" class="ga-acc"/><rect x="92" y="120" width="116" height="6" rx="3" class="ga-mid"/>
+           <rect x="70" y="150" width="160" height="10" rx="5" fill="#2b3442" opacity=".75"/>${rows(180, n === 2 ? 6 : 7)}`}
+      <path d="M60 330q14-16 24-2t22-6 18 4" fill="none" stroke="#2b3442" stroke-width="1.6" opacity=".6"/>
+      <g transform="rotate(-14 222 322)" opacity=".7"><circle cx="222" cy="322" r="30" fill="none" class="ga-stroke" stroke-width="2.4"/><circle cx="222" cy="322" r="22" fill="none" class="ga-stroke" stroke-width="1"/><path d="M210 322h24M222 310v24" class="ga-stroke" stroke-width="1.4"/></g>
+      <text x="150" y="250" text-anchor="middle" transform="rotate(-24 150 250)" class="ga-mark">${esc(tx('sample').toUpperCase())}</text>
+    </svg>`;
+  };
+  const artSVG = (src) => {
+    let m = /^art-room-(\d)$/.exec(src); if (m) return roomSVG(+m[1]);
+    m = /^art-smile-(\d)([ab])$/.exec(src); if (m) return smileSVG(+m[1], m[2]);
+    m = /^art-doc-(\d)$/.exec(src); if (m) return docSVG(+m[1]);
+    return roomSVG(1);
+  };
+  const galleryImg = (src, alt, w = 1600) => (isArt(src)
+    ? artSVG(src)
+    : `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" draggable="false" data-w="${w}" />`);
+  // Google Диск иногда не отдаёт большую копию — просим «миниатюру» того же файла
+  const imgFallback = (scope) => scope.querySelectorAll('img[data-w]').forEach((img) => img.addEventListener('error', () => {
+    const g = /^https:\/\/lh3\.googleusercontent\.com\/d\/([\w-]+)=/.exec(img.src);
+    if (g) img.src = `https://drive.google.com/thumbnail?id=${g[1]}&sz=w${img.dataset.w}`;
+  }, { once: true }));
+
+  /* ---------- Просмотр на весь экран ---------- */
+  let lb = null, lbList = [], lbI = 0, lbBack = null;
+  const lbBuild = () => {
+    lb = document.createElement('div');
+    lb.className = 'lb';
+    lb.hidden = true;
+    lb.setAttribute('role', 'dialog');
+    lb.setAttribute('aria-modal', 'true');
+    lb.innerHTML = `<div class="lb__stage"><figure class="lb__fig"></figure></div>
+      <p class="lb__cap"><span class="lb__text"></span><span class="lb__count"></span></p>
+      <button class="lb__btn lb__close" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <button class="lb__btn lb__nav lb__prev" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="lb__btn lb__nav lb__next" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+    document.body.appendChild(lb);
+    lb.querySelector('.lb__close').addEventListener('click', lbClose);
+    lb.querySelector('.lb__prev').addEventListener('click', () => lbShow(lbI - 1, -1));
+    lb.querySelector('.lb__next').addEventListener('click', () => lbShow(lbI + 1, 1));
+    lb.addEventListener('click', (e) => { if (e.target === lb || e.target.classList.contains('lb__stage')) lbClose(); });
+    lb.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') lbClose();
+      else if (e.key === 'ArrowRight') lbShow(lbI + 1, 1);
+      else if (e.key === 'ArrowLeft') lbShow(lbI - 1, -1);
+      else if (e.key === 'Tab') {   // фокус не уходит из окна
+        const f = [...lb.querySelectorAll('button:not([hidden])')];
+        const i = f.indexOf(document.activeElement);
+        e.preventDefault();
+        f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+      }
+    });
+    // листание пальцем
+    let sx = null, sy = 0;
+    const stage = lb.querySelector('.lb__stage');
+    stage.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; });
+    stage.addEventListener('pointerup', (e) => {
+      if (sx === null) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      sx = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) lbShow(lbI + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+    });
+  };
+  const lbLabels = () => {
+    lb.setAttribute('aria-label', tx('lb.open'));
+    lb.querySelector('.lb__close').setAttribute('aria-label', tx('lb.close'));
+    lb.querySelector('.lb__prev').setAttribute('aria-label', tx('lb.prev'));
+    lb.querySelector('.lb__next').setAttribute('aria-label', tx('lb.next'));
+  };
+  function lbShow(i, dir = 0) {
+    const n = lbList.length;
+    if (!n) return;
+    lbI = (i + n) % n;
+    const g = lbList[lbI];
+    const fig = lb.querySelector('.lb__fig');
+    fig.className = 'lb__fig lb__fig--' + g.type;
+    fig.innerHTML = galleryImg(g.src, g[lang]).replace(' loading="lazy"', '');
+    imgFallback(fig);
+    lb.querySelector('.lb__text').innerHTML = `${isArt(g.src) ? `<span class="tag">${esc(tx('sample'))}</span> ` : ''}${esc(g[lang])}`;
+    lb.querySelector('.lb__count').textContent = n > 1 ? `${lbI + 1} / ${n}` : '';
+    lb.querySelectorAll('.lb__nav').forEach((b) => { b.hidden = n < 2; });
+    if (dir && !reduceMotion && fig.animate) fig.animate([{ opacity: 0, transform: `translateX(${dir * 40}px) scale(0.98)` }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+  }
+  const lbOpen = (list, i, opener) => {
+    if (!lb) lbBuild();
+    lbList = list;
+    lbBack = opener || null;
+    lbLabels();
+    lbShow(i);
+    // страница под окном не прокручивается и не «прыгает» из-за пропавшей полосы прокрутки
+    const bar = window.innerWidth - root.clientWidth;
+    root.style.setProperty('--sbw', bar + 'px');
+    root.classList.add('lb-lock');
+    lb.hidden = false;
+    void lb.offsetWidth;
+    lb.classList.add('is-open');
+    lb.querySelector('.lb__close').focus({ preventScroll: true });
+  };
+  function lbClose() {
+    if (!lb || lb.hidden) return;
+    lb.classList.remove('is-open');
+    setTimeout(() => {
+      lb.hidden = true;
+      root.classList.remove('lb-lock');
+      if (lbBack) lbBack.focus({ preventScroll: true });
+    }, reduceMotion ? 0 : 320);
+  }
+
+  /* ---------- О клинике: фото по очереди ---------- */
+  const aboutTrack = $('#aboutTrack');
+  let slideI = 0, slideTimer = null, slidesSeen = false, slideHold = false;
+  const clinicPics = () => data.gallery.filter((g) => g.type === 'clinic');
+  const goSlide = (i) => {
+    const list = clinicPics();
+    if (!aboutTrack || !list.length) return;
+    slideI = (i + list.length) % list.length;
+    aboutTrack.querySelectorAll('.slide').forEach((s, k) => { s.classList.toggle('is-on', k === slideI); s.setAttribute('aria-hidden', String(k !== slideI)); });
+    $('#aboutDots').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-current', String(k === slideI)));
+    const g = list[slideI];
+    $('#aboutCap').innerHTML = `${isArt(g.src) ? `<span class="tag">${esc(tx('sample'))}</span>` : ''}<span>${esc(g[lang])}</span>`;
+    $('#aboutCap').hidden = !g[lang] && !isArt(g.src);
+  };
+  const slidePlay = () => {
+    clearInterval(slideTimer);
+    if (reduceMotion || clinicPics().length < 2) return;
+    slideTimer = setInterval(() => { if (slidesSeen && !slideHold && !document.hidden) goSlide(slideI + 1); }, 5000);
+  };
+  const renderAbout = () => {
+    if (!aboutTrack) return;
+    const list = clinicPics();
+    $('#aboutMedia').hidden = !list.length;
+    $('#about').classList.toggle('about--solo', !list.length);
+    if (slideI >= list.length) slideI = 0;
+    aboutTrack.innerHTML = list.map((g, i) => `<figure class="slide${i === slideI ? ' is-on' : ''}" aria-hidden="${i !== slideI}">${galleryImg(g.src, g[lang])}</figure>`).join('');
+    imgFallback(aboutTrack);
+    $('#aboutDots').innerHTML = list.length > 1 ? list.map((g, i) => `<button type="button" aria-label="${esc(g[lang] || String(i + 1))}" aria-current="${i === slideI}"><span></span></button>`).join('') : '';
+    $('#aboutSlides').querySelectorAll('.slides__arrow').forEach((b) => { b.hidden = list.length < 2; });
+    goSlide(slideI);
+    slidePlay();
+  };
+  if (aboutTrack) {
+    const box = $('#aboutSlides');
+    box.querySelector('.slides__arrow--prev').addEventListener('click', () => { goSlide(slideI - 1); slidePlay(); });
+    box.querySelector('.slides__arrow--next').addEventListener('click', () => { goSlide(slideI + 1); slidePlay(); });
+    $('#aboutDots').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      goSlide([...b.parentNode.children].indexOf(b));
+      slidePlay();
+    });
+    // мышь над фото или фокус внутри — не листаем сами
+    box.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') slideHold = true; });
+    box.addEventListener('pointerleave', () => { slideHold = false; });
+    box.addEventListener('focusin', () => { slideHold = true; });
+    box.addEventListener('focusout', () => { slideHold = false; });
+    new IntersectionObserver((es) => { slidesSeen = es[0].isIntersecting; }, { threshold: 0.3 }).observe(box);
+    // свайп — листает, простое нажатие — открывает фото крупно
+    let sx = null, sy = 0;
+    aboutTrack.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; });
+    aboutTrack.addEventListener('pointerup', (e) => {
+      if (sx === null) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      sx = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { goSlide(slideI + (dx < 0 ? 1 : -1)); slidePlay(); }
+      else if (Math.abs(dx) < 8 && Math.abs(dy) < 8) lbOpen(clinicPics(), slideI, box.querySelector('.slides__arrow--next'));
+    });
+    aboutTrack.addEventListener('pointercancel', () => { sx = null; });
+  }
+
+  /* ---------- Направления: из категорий цен; нажатие открывает цены этой категории ---------- */
+  const dirsEl = $('#dirsList');
+  let dirsShown = false;
+  const renderDirs = () => {
+    if (!dirsEl) return;
+    const list = cats();
+    dirsEl.innerHTML = list.map((c) => `<li class="dir${dirsShown ? '' : ' reveal'}"><button class="dir__btn" type="button" data-cat="${esc(c)}">
+      <span class="dir__icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${CAT_ICON[c] || CAT_ICON['терапия']}</svg></span>
+      <span class="dir__title">${esc(catLabel(c))}</span>
+      ${tx('dir.' + c) ? `<span class="dir__text">${esc(tx('dir.' + c))}</span>` : ''}
+      <span class="dir__go">${esc(tx('dirs.go'))}${arrow}</span></button></li>`).join('');
+    if (!dirsShown) { observeReveal(dirsEl); dirsShown = true; }
+  };
+  if (dirsEl) dirsEl.addEventListener('click', (e) => {
+    const b = e.target.closest('.dir__btn');
+    if (!b) return;
+    if (!CARDS) {
+      switchCat(b.dataset.cat);
+      const t = tabsEl.querySelector(`.tab[data-cat="${CSS.escape(b.dataset.cat)}"]`);
+      if (t) centerTab(t);
+    }
+    scrollToId('services');
+  });
+
+  /* ---------- До / после: ползунок ---------- */
+  const worksEl = $('#worksList');
+  let worksShown = false;
+  const setP = (view, p) => {
+    p = Math.max(0, Math.min(100, p));
+    view.style.setProperty('--p', p + '%');
+    view.style.setProperty('--pn', p);
+    const k = view.querySelector('.ba__knob');
+    k.setAttribute('aria-valuenow', String(Math.round(p)));
+  };
+  // подсказка: ползунок сам качнётся один раз, когда пример появится на экране
+  const hintObs = 'IntersectionObserver' in window ? new IntersectionObserver((es) => {
+    es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      hintObs.unobserve(e.target);
+      const view = e.target;
+      if (reduceMotion || view.dataset.touched) return;
+      const keys = [50, 70, 32, 50];
+      const seg = 620, start = performance.now() + 500 + (+view.dataset.i || 0) * 180;
+      const easeIO = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+      const tick = (now) => {
+        if (view.dataset.touched || !view.isConnected) return;
+        const t = Math.max(0, now - start);
+        const s = Math.min(Math.floor(t / seg), keys.length - 2);
+        const f = Math.min(1, (t - s * seg) / seg);
+        setP(view, keys[s] + (keys[s + 1] - keys[s]) * easeIO(f));
+        if (t < seg * (keys.length - 1)) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+  }, { threshold: 0.6 }) : null;
+  const renderWorks = () => {
+    if (!worksEl) return;
+    const list = data.gallery.filter((g) => g.type === 'works');
+    $('#works').hidden = !list.length;
+    $('#worksNote').hidden = !list.some((g) => isArt(g.src));
+    const grip = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg>';
+    worksEl.innerHTML = list.map((g, i) => `<li class="ba${worksShown ? '' : ' reveal'}">
+      <div class="ba__view" data-i="${i}" style="--p:50%;--pn:50">
+        <div class="ba__img ba__after">${galleryImg(g.after, `${g[lang]} — ${tx('works.after')}`)}</div>
+        <div class="ba__img ba__before">${galleryImg(g.src, `${g[lang]} — ${tx('works.before')}`)}</div>
+        <span class="ba__tag ba__tag--b" aria-hidden="true">${esc(tx('works.before'))}</span>
+        <span class="ba__tag ba__tag--a" aria-hidden="true">${esc(tx('works.after'))}</span>
+        <span class="ba__line" aria-hidden="false"><span class="ba__knob" role="slider" tabindex="0" aria-label="${esc(tx('works.drag'))}${g[lang] ? ': ' + esc(g[lang]) : ''}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">${grip}</span></span>
+      </div>
+      ${g[lang] ? `<p class="ba__cap">${esc(g[lang])}</p>` : ''}</li>`).join('');
+    imgFallback(worksEl);
+    worksEl.querySelectorAll('.ba__view').forEach((v) => hintObs && hintObs.observe(v));
+    if (!worksShown) { observeReveal(worksEl); worksShown = true; }
+  };
+  if (worksEl) {
+    let drag = null;
+    const at = (view, e) => { const r = view.getBoundingClientRect(); return ((e.clientX - r.left) / r.width) * 100; };
+    worksEl.addEventListener('pointerdown', (e) => {
+      const view = e.target.closest('.ba__view');
+      if (!view || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      view.dataset.touched = '1';
+      drag = { view, id: e.pointerId, x: e.clientX, y: e.clientY, on: e.pointerType === 'mouse' };
+      if (drag.on) { try { view.setPointerCapture(e.pointerId); } catch (err) {} setP(view, at(view, e)); }
+    });
+    worksEl.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      // на телефоне: тянут вбок — двигаем ползунок, тянут вверх-вниз — страница прокручивается
+      if (!drag.on) {
+        const dx = Math.abs(e.clientX - drag.x), dy = Math.abs(e.clientY - drag.y);
+        if (dx < 6 && dy < 6) return;
+        if (dy > dx) { drag = null; return; }
+        drag.on = true;
+        drag.view.classList.add('is-drag');
+        try { drag.view.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      e.preventDefault();
+      if (Math.abs(e.clientX - drag.x) > 3) drag.view.classList.add('is-drag');
+      setP(drag.view, at(drag.view, e));
+    });
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const { view, on, x } = drag;
+      drag = null;
+      // короткое нажатие без протягивания — ползунок плавно переезжает в это место
+      if (!on && e.type === 'pointerup' && Math.abs(e.clientX - x) < 6) setP(view, at(view, e));
+      view.classList.remove('is-drag');
+    };
+    worksEl.addEventListener('pointerup', end);
+    worksEl.addEventListener('pointercancel', end);
+    worksEl.addEventListener('keydown', (e) => {
+      const k = e.target.closest('.ba__knob');
+      if (!k) return;
+      const view = k.closest('.ba__view');
+      const now = +k.getAttribute('aria-valuenow');
+      const to = { ArrowLeft: now - 5, ArrowDown: now - 5, ArrowRight: now + 5, ArrowUp: now + 5, Home: 0, End: 100 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      view.dataset.touched = '1';
+      setP(view, to);
+    });
+  }
+
+  /* ---------- Лицензия и сертификаты ---------- */
+  const docsEl = $('#docsList');
+  let docsShown = false;
+  const docPics = () => data.gallery.filter((g) => g.type === 'docs');
+  const renderDocs = () => {
+    if (!docsEl) return;
+    const list = docPics();
+    $('#docs').hidden = !list.length;
+    docsEl.innerHTML = list.map((g, i) => `<li class="doc${docsShown ? '' : ' reveal'}"><button class="doc__btn" type="button" data-i="${i}" aria-label="${esc(tx('lb.open'))}: ${esc(g[lang])}">
+      <span class="doc__pic">${galleryImg(g.src, g[lang], 800)}</span>
+      <span class="doc__cap">${esc(g[lang])}</span></button></li>`).join('');
+    imgFallback(docsEl);
+    if (!docsShown) { observeReveal(docsEl); docsShown = true; }
+  };
+  if (docsEl) docsEl.addEventListener('click', (e) => {
+    const b = e.target.closest('.doc__btn');
+    if (b) lbOpen(docPics(), +b.dataset.i, b);
+  });
+
+  function renderGallery() {
+    if (!(CLIENT && CLIENT.layout === 'clinic')) return;
+    renderAbout();
+    renderDirs();
+    renderWorks();
+    renderDocs();
+    if (lb && !lb.hidden) { lbLabels(); lbShow(lbI); }
+  }
+
   function renderAll(first) {
     renderTabs();
     renderPrices(!first ? false : true);
@@ -776,6 +1314,7 @@
     renderSelect();
     updateWa();
     renderNet();
+    renderGallery();
   }
 
   /* ---------- Вопросы (аккордеон) ---------- */

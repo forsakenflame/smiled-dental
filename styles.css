@@ -1561,7 +1561,7 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
   .review { flex: 0 0 84%; scroll-snap-align: start; }
   .review:first-child blockquote { font-size: 18px; }
 
-  .steps { grid-template-columns: 1fr; gap: 28px; }
+  .steps { grid-template-columns: 1fr; gap: 28px; grid-auto-rows: 1fr; }
   .steps::before {
     top: 26px;
     bottom: var(--line-end, 26px);
@@ -1583,7 +1583,7 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
   }
   .map { height: 240px; }
   .map__shield { padding-bottom: 54px; }
-  .step { display: grid; grid-template-columns: 52px 1fr; column-gap: 18px; }
+  .step { display: grid; grid-template-columns: 52px 1fr; column-gap: 18px; align-content: start; }
   .step__num { grid-row: span 2; margin: 0; }
   .step p { margin-top: 4px; }
 
@@ -1779,19 +1779,18 @@ html[data-look='night'] .why { position: relative; z-index: 2; margin-top: calc(
 html[data-look='night'] .why__list { box-shadow: 0 30px 60px -30px rgba(4, 20, 12, 0.55), 0 8px 20px -12px rgba(4, 20, 12, 0.3); }
 
 /* шапка над тёмным экраном — светлая; после прокрутки (или с открытым меню) — обычная */
-html[data-look='night'] body:not(.menu-open) .header:not(.is-scrolled) .logo--z3 .logo__mark,
-html[data-look='night'] body:not(.menu-open) .header:not(.is-scrolled) .logo__word { color: var(--on-night); }
-html[data-look='night'] body:not(.menu-open) .header:not(.is-scrolled) .nav__link { color: var(--on-night-soft); }
-html[data-look='night'] body:not(.menu-open) .header:not(.is-scrolled) .nav__link.is-active { color: var(--on-night); }
-html[data-look='night'] body:not(.menu-open) .header:not(.is-scrolled) .nav__link::after { background: var(--glow); }
-html[data-look='night'] body:not(.menu-open) .header:not(.is-scrolled) .lang { background: rgba(232, 246, 238, 0.12); }
-html[data-look='night'] body:not(.menu-open) .header:not(.is-scrolled) .lang__btn:not(.is-active) { color: var(--on-night-soft); }
-html[data-look='night'] body:not(.menu-open) .header:not(.is-scrolled) .burger span { background: var(--on-night); }
-html[data-look='night'] body:not(.menu-open) .header:not(.is-scrolled) .btn--primary { background: #eaf7f0; color: #0b2e1e; box-shadow: none; }
+html[data-look='night'] body:not(.menu-open) .header .logo--z3 .logo__mark,
+html[data-look='night'] body:not(.menu-open) .header .logo__word { color: var(--on-night); }
+html[data-look='night'] body:not(.menu-open) .header .nav__link { color: var(--on-night-soft); }
+html[data-look='night'] body:not(.menu-open) .header .nav__link.is-active { color: var(--on-night); }
+html[data-look='night'] body:not(.menu-open) .header .lang { background: rgba(232, 246, 238, 0.12); }
+html[data-look='night'] body:not(.menu-open) .header .lang__btn:not(.is-active) { color: var(--on-night-soft); }
+html[data-look='night'] body:not(.menu-open) .header .burger span { background: var(--on-night); }
+html[data-look='night'] body:not(.menu-open) .header .btn--primary { background: #eaf7f0; color: #0b2e1e; box-shadow: none; }
 @media (hover: hover) {
-  html[data-look='night'] body:not(.menu-open) .header:not(.is-scrolled) .nav__link:hover { color: var(--on-night); }
-  html[data-look='night'] body:not(.menu-open) .header:not(.is-scrolled) .lang__btn:not(.is-active):hover { color: var(--on-night); }
-  html[data-look='night'] body:not(.menu-open) .header:not(.is-scrolled) .btn--primary:hover { background: #fff; }
+  html[data-look='night'] body:not(.menu-open) .header .nav__link:hover { color: var(--on-night); }
+  html[data-look='night'] body:not(.menu-open) .header .lang__btn:not(.is-active):hover { color: var(--on-night); }
+  html[data-look='night'] body:not(.menu-open) .header .btn--primary:hover { background: #fff; }
 }
 
 /* зуб на «сканере» */
@@ -2256,3 +2255,148 @@ html[data-look='night'] .footer__legal p:first-child { color: var(--on-night); }
 }
 .nw { white-space: nowrap; }
 @media (max-width: 420px) { .xr__note { max-width: 80px; } }
+
+/* ===== Z3: шапка — тёмная всегда, меню в «капсуле», активный пункт — заливка ===== */
+html[data-look='night'] body:not(.menu-open) .header.is-scrolled {
+  background: rgba(7, 22, 14, 0.92);
+  box-shadow: 0 1px 0 rgba(232, 246, 238, 0.08);
+}
+html[data-look='night'] body:not(.menu-open) .header .lang__pill { background: #eaf7f0; box-shadow: none; }
+html[data-look='night'] body:not(.menu-open) .header .lang__btn.is-active { color: #0b2e1e; }
+@media (max-width: 960px) {
+  html[data-look='night'] .nav__link::after { display: none; }
+}
+@media (min-width: 961px) {
+  html[data-look='night'] .nav {
+    margin-inline: auto;
+    padding: 4px;
+    gap: 2px;
+    border-radius: 999px;
+    background: rgba(232, 246, 238, 0.05);
+    box-shadow: inset 0 0 0 1px rgba(232, 246, 238, 0.12);
+  }
+  html[data-look='night'] .nav__link { min-height: 40px; padding: 0 16px; border-radius: 999px; z-index: 0; }
+  html[data-look='night'] .nav__link::after {
+    inset: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: auto;
+    z-index: -1;
+    border-radius: 999px;
+    background: rgba(143, 227, 182, 0.16);
+    box-shadow: inset 0 0 0 1px rgba(143, 227, 182, 0.3);
+    opacity: 0;
+    transform: scale(0.86);
+    transition: opacity 0.3s var(--ease), transform 0.3s var(--ease);
+  }
+  html[data-look='night'] .nav__link.is-active::after { opacity: 1; transform: none; }
+  html[data-look='night'] .header__right { margin-left: 0; }
+}
+@media (min-width: 961px) and (hover: hover) {
+  html[data-look='night'] .nav__link:hover::after { opacity: 0.6; transform: none; }
+}
+
+/* ===== Z3: «почему мы» — отдельные плитки с номером и световой чертой ===== */
+html[data-look='night'] .why__list {
+  counter-reset: why;
+  gap: clamp(10px, 1.2vw, 16px);
+  background: none;
+  box-shadow: none;
+}
+html[data-look='night'] .why__item {
+  counter-increment: why;
+  padding: clamp(22px, 2.2vw, 28px);
+  border: 0;
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: 0 30px 50px -30px rgba(4, 20, 12, 0.5), 0 6px 16px -10px rgba(4, 20, 12, 0.25);
+  overflow: hidden;
+}
+html[data-look='night'] .why__item::before {
+  display: block;
+  content: '';
+  position: absolute;
+  left: clamp(22px, 2.2vw, 28px);
+  top: 0;
+  bottom: auto;
+  width: 40px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, var(--accent), #3fbf86);
+}
+html[data-look='night'] .why__item::after {
+  content: '0' counter(why);
+  position: absolute;
+  top: clamp(20px, 2vw, 26px);
+  right: clamp(20px, 2vw, 26px);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: color-mix(in srgb, var(--ink) 30%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+html[data-look='night'] .why__item .icon {
+  width: 46px;
+  height: 46px;
+  padding: 11px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 9%, #fff);
+}
+@media (max-width: 960px) {
+  html[data-look='night'] .why__item { border-top: 0; }
+  html[data-look='night'] .why__item:nth-child(3)::before { display: block; }
+}
+@media (max-width: 700px) {
+  html[data-look='night'] .why__list { grid-template-columns: 1fr 1fr; gap: 10px; }
+  html[data-look='night'] .why__item { display: block; padding: 18px 16px; }
+  html[data-look='night'] .why__item::before { display: block; left: 16px; }
+  html[data-look='night'] .why__item::after { top: 16px; right: 16px; font-size: 12px; }
+  html[data-look='night'] .why__item .icon { width: 40px; height: 40px; padding: 9px; margin-bottom: 14px; }
+  html[data-look='night'] .why__item p { margin-top: 4px; }
+}
+
+/* ===== Z3: врачи — фото во всю ширину на тёмном фоне, специальность над именем ===== */
+html[data-look='night'] .doctor {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 8px 22px;
+  text-align: left;
+}
+html[data-look='night'] .doctor__photo {
+  order: -2;
+  width: 100%;
+  aspect-ratio: 1 / 1.08;
+  margin: 0 0 18px;
+  border-radius: calc(var(--r) - 6px);
+  box-shadow: none;
+  color: var(--glow);
+  background:
+    radial-gradient(70% 60% at 50% 30%, rgba(46, 150, 100, 0.45), transparent 75%),
+    linear-gradient(170deg, #0f3424, #07170e);
+}
+html[data-look='night'] .doctor__photo .pt { transform: scale(1.04) translateY(6px); }
+html[data-look='night'] .doctor__role {
+  order: -1;
+  margin: 0 12px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+html[data-look='night'] .doctor__name { margin: 0 12px; font-size: 19px; }
+html[data-look='night'] .doctor__exp {
+  align-self: flex-start;
+  margin: 12px 12px 0;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, #fff);
+}
+html[data-look='night'] .doctor__place { margin: 8px 12px 0; }
+@media (hover: hover) {
+  html[data-look='night'] .doctor:hover .pt { transform: scale(1.09) translateY(5px); }
+}

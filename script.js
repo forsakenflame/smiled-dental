@@ -12,7 +12,8 @@
   if (CLIENT) {
     if (CLIENT.branches) { FALLBACK.branches = CLIENT.branches; if (CFG.sheets) delete CFG.sheets.branches; }
     if (CLIENT.whatsapp) CFG.whatsapp = CLIENT.whatsapp;
-    if (CLIENT.look) root.dataset.look = CLIENT.look;   // свой облик страницы (например, тёмный первый экран)
+    if (CLIENT.look) root.dataset.look = CLIENT.look;
+    if (CLIENT.installment) CFG.installment = CLIENT.installment;   // свой облик страницы (например, тёмный первый экран)
   }
   const NIGHT = !!CLIENT && CLIENT.look === 'night';
   const KK = window.I18N_KK || {};
@@ -464,7 +465,53 @@
       <span class="price__name">${esc(s[lang])}</span>${val}<span class="price__go">${arrow}</span></button>`;
   }).join('');
 
+  /* Своя структура (layout: implant): все направления сразу, карточками.
+     Имплантация и хирургия — первыми; первая карточка тёмная и широкая. */
+  const CARDS = !!(CLIENT && CLIENT.layout === 'implant');
+  const FIRST = ['имплантация', 'хирургия'];
+  const CAT_ICON = {
+    'имплантация': '<path d="M8 3h8l-1 5H9Z"/><path d="M9.5 8v13M14.5 8v13M9.5 11.5h5M9.5 15h5M9.5 18.5h5"/>',
+    'хирургия': '<path d="M14 4 4 14l3 3L17 7"/><path d="m14 4 3 3 3-3-3-3Z"/><path d="M8 18l-3 3"/>',
+    'терапия': '<path d="M12 5c-2-2-6-2-7 1-1 2.5 0 6 1 9 .6 2 1 5 2.5 5s1.5-3 2-4.5S11 13 12 13s1 1 1.5 2.5S14 20 15.5 20 17 17 17.6 15c1-3 2-6.5 1-9-1-3-5-3-6.6-1Z"/>',
+    'гигиена': '<path d="M12 3s5 5.5 5 10a5 5 0 0 1-10 0c0-4.5 5-10 5-10Z"/><path d="M10 14a2 2 0 0 0 2 2"/>',
+    'ортодонтия': '<path d="M3 9c3-2 15-2 18 0M3 15c3 2 15 2 18 0"/><rect x="6" y="10" width="3" height="4" rx="1"/><rect x="10.5" y="10" width="3" height="4" rx="1"/><rect x="15" y="10" width="3" height="4" rx="1"/>',
+    'детская': '<circle cx="12" cy="12" r="9"/><path d="M8.5 14a4 4 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/>'
+  };
+  const renderCards = () => {
+    const list = cats().sort((a, b) => {
+      const ia = FIRST.indexOf(a), ib = FIRST.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+    pricesEl.innerHTML = list.map((c, i) => {
+      const items = data.services.filter((x) => x.cat === c);
+      const paid = items.map((x) => x.price).filter((n) => n > 0);
+      const min = paid.length ? Math.min(...paid) : 0;
+      // последняя карточка добирает пустые места в ряду: на компьютере (3 колонки) и планшете (2)
+      const last = i === list.length - 1 && i > 0;
+      const sd = last ? [1, 3, 2][(list.length + 1) % 3] : 1, st = last && (list.length - 1) % 2 ? 2 : 1;
+      return `<article class="pcard${i === 0 ? ' pcard--main' : ''}${sd > 1 ? ' pcard--wide' : ''}${st > 1 ? ' pcard--wide-t' : ''}" style="--sd:${sd}">
+        <header class="pcard__head">
+          <svg class="icon pcard__icon" viewBox="0 0 24 24" aria-hidden="true">${CAT_ICON[c] || CAT_ICON['терапия']}</svg>
+          <span class="pcard__num" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>
+          <h3 class="pcard__title">${esc(catLabel(c))}</h3>
+          ${min ? `<p class="pcard__from">${esc(d().from)} <b>${fmt(min)}</b></p>` : ''}
+        </header>
+        <div class="pcard__list">${priceRows(items)}</div>
+      </article>`;
+    }).join('');
+  };
+
   const renderPrices = (animate = true) => {
+    if (CARDS) {
+      tabsEl.hidden = true;
+      pricesEl.classList.add('prices--cards', 'no-anim');
+      pricesEl.removeAttribute('role');
+      renderCards();
+      const inst = CFG.installment || {};
+      pricesNote.hidden = !(inst.months > 0);
+      pricesNote.textContent = CT['install.note'] ? CT['install.note'][lang === 'kk' ? 1 : 0] : inst.months > 0 ? d().installNote(inst.months) : '';
+      return;
+    }
     const items = data.services.filter((s) => s.cat === activeCat);
     pricesEl.classList.toggle('no-anim', !animate);
     pricesEl.innerHTML = items.length ? priceRows(items) : `<p class="prices__empty">${esc(d().empty)}</p>`;
@@ -479,6 +526,7 @@
   /* Карточка цен держит высоту самой длинной вкладки — при переключении
      страница ниже не дёргается. Пересчитываем при смене языка и размера окна. */
   const lockPricesHeight = () => {
+    if (CARDS) { pricesEl.style.minHeight = ''; return; }
     const probe = pricesEl.cloneNode(false);
     probe.removeAttribute('id');
     Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', left: '-9999px', width: pricesEl.offsetWidth + 'px', minHeight: '0' });

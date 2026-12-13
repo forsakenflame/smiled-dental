@@ -191,6 +191,7 @@ window.makeTooth = (canvas, path, opts) => {
   const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
   if (!gl) return null;
   const INTRO = XRAY && !(opts && opts.still);
+  let t0 = null;
   let meshes, loc, args = null, scanY = INTRO ? -1.3 : 2, beamA = 0, rv = INTRO ? 1 : 0, flash = 0;
 
   const init = () => {
@@ -253,12 +254,14 @@ window.makeTooth = (canvas, path, opts) => {
   // сначала появление: луч снизу вверх (контур), сверху вниз (зуб целиком), вспышка;
   // потом обычный луч сверху вниз за ~3,4 с с паузой; на странице его линию двигает opts.onScan
   if (INTRO) {
-    const T = 4600, MOVE = 0.74, S = 900, UP = 1300, DOWN = 1400, END = S + UP + DOWN, PAUSE = 2600, t0 = performance.now();
+    const T = 4600, MOVE = 0.74, S = 450, UP = 1300, DOWN = 1400, END = S + UP + DOWN, PAUSE = 2600;
     let raf = 0, seen = true, done = false;
+    // opts.wait: ждём start() — например, пока не закончится заставка сайта
+    t0 = opts.wait ? null : performance.now();
     const smooth = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     const tick = (now) => {
       raf = 0;
-      const el = now - t0;
+      const el = t0 === null ? 0 : performance.now() - t0;
       let dir = -1;
       if (el < S) { rv = 1; scanY = -1.3; beamA = 0; dir = 1; }
       else if (el < S + UP) {
@@ -298,5 +301,5 @@ window.makeTooth = (canvas, path, opts) => {
   // телефон может отобрать видеокарту у свёрнутой вкладки — восстанавливаем картинку
   canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
   canvas.addEventListener('webglcontextrestored', () => { if (init() && args) draw(...args); });
-  return { draw, resize };
+  return { draw, resize, start: () => { if (t0 === null) t0 = performance.now(); } };
 };

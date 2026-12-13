@@ -2403,4 +2403,4 @@ html[data-look='night'] .doctor__place { margin: 8px 12px 0; }
   html[data-look='night'] .doctor:hover .pt { transform: scale(1.09) translateY(5px); }
 }
 /* подсказка «покрутите» — после сканирования */
-.is-ready .tooth--scan .tooth__hint { transition-delay: 3.8s; }
+.is-ready .tooth--scan .tooth__hint { transition-delay: 5.4s; }

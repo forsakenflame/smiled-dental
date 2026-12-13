@@ -1420,7 +1420,12 @@
       beamEl.style.opacity = a.toFixed(3);
     };
     try { tooth3d = window.makeTooth ? window.makeTooth(canvas, spinEl.dataset.d, { relief: CLIENT ? 1 : 0, xray: NIGHT, still: reduceMotion, onScan: NIGHT ? onScan : null,
-      onReveal: () => toothEl.classList.add('is-scanned') }) : null; } catch (err) {}
+      onReveal: () => toothEl.classList.add('is-scanned'), wait: NIGHT }) : null; } catch (err) {}
+    // сканирование зуба начинаем, когда уйдёт заставка (или сразу, если её нет)
+    if (tooth3d && tooth3d.start) {
+      if (CLIENT && !reduceMotion && document.body.animate) document.addEventListener('intro:done', tooth3d.start, { once: true });
+      else tooth3d.start();
+    }
     if (!tooth3d && beamEl) beamEl.remove();
     // без анимации или без видеокарты подписи показываем сразу
     if (NIGHT && (!tooth3d || reduceMotion)) toothEl.classList.add('is-scanned');
@@ -1552,7 +1557,7 @@
   if (CLIENT && !reduceMotion && document.body.animate) runIntro();
   function runIntro() {
     const hLogo = $('.header .logo');
-    if (!hLogo) return;
+    if (!hLogo) { document.dispatchEvent(new Event('intro:done')); return; }
     const intro = document.createElement('div');
     intro.className = 'intro';
     intro.setAttribute('aria-hidden', 'true');
@@ -1580,6 +1585,7 @@
     const finish = () => {
       if (done) return; done = true;
       body.classList.remove('is-intro');
+      document.dispatchEvent(new Event('intro:done'));
       intro.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }).onfinish = () => intro.remove();
     };
     setTimeout(finish, 2700);   // запасной таймер: сайт не зависнет на заставке

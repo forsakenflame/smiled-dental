@@ -71,6 +71,29 @@
         <ul class="cities__list" id="citiesList"></ul>
       </div>
     </section>`);
+    // сноски, как на снимке у врача: линия от части зуба к подписи
+    const note = (i) => `<span class="xr__note xr__note--${i}"><b data-i18n="xr.${i}t">${ru('xr.' + i + 't')}</b><small data-i18n="xr.${i}p">${ru('xr.' + i + 'p')}</small></span>`;
+    document.querySelector('.tooth').insertAdjacentHTML('beforeend', `<svg class="xr__lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path class="xr__line xr__line--1" d="M61 33L67 30H75" vector-effect="non-scaling-stroke"/>
+      <path class="xr__line xr__line--2" d="M44 57H25" vector-effect="non-scaling-stroke"/>
+      <path class="xr__line xr__line--3" d="M58 69L64 63H75" vector-effect="non-scaling-stroke"/></svg>${note(1)}${note(2)}${note(3)}`);
+    // запись: тёмная карточка «первый приём» с формой, под ней — адрес и карта
+    const bookingSec = document.getElementById('booking');
+    if (bookingSec) {
+      bookingSec.classList.add('booking--first');
+      bookingSec.querySelector('.booking__inner').insertAdjacentHTML('beforebegin', `
+      <div class="container">
+        <div class="first" id="first">
+          <div class="first__text reveal">
+            <p class="credit__kicker" data-i18n="first.k">${ru('first.k')}</p>
+            <h2 class="first__title" data-i18n="first.t">${ru('first.t')}</h2>
+            <p class="first__lead" data-i18n="first.p">${ru('first.p')}</p>
+            <ol class="first__list">${[1, 2, 3, 4].map((i) => `<li><b>0${i}</b><span data-i18n="first.${i}">${ru('first.' + i)}</span></li>`).join('')}</ol>
+          </div>
+        </div>
+      </div>`);
+      document.getElementById('first').appendChild(document.getElementById('form'));
+    }
     // акция — перед ценами, а не между «почему мы» и шагами
     const promoSec = document.getElementById('promo');
     if (promoSec) document.getElementById('services').before(promoSec);
@@ -1369,7 +1392,7 @@
     toothEl.classList.add('tooth--client', 'tooth--scan');
     $('.tooth__float').insertAdjacentHTML('beforebegin', `<span class="scan__glow"></span>
       <svg class="scan__frame" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14V0H14M86 0H100V14M100 86V100H86M14 100H0V86" vector-effect="non-scaling-stroke"/></svg>
-      <span class="scan__win"><span class="scan__beam"></span></span>`);
+      <span class="xr__tag">3D · КТ</span>`);
   } else if (CLIENT && toothEl) {
     toothEl.classList.add('tooth--client');
     $('.tooth__float').insertAdjacentHTML('beforebegin', orbitSVG('tooth__orbit--back', 'back'));
@@ -1381,7 +1404,22 @@
     canvas.className = 'tooth__canvas';
     let tooth3d = null;
     spinEl.appendChild(canvas);
-    try { tooth3d = window.makeTooth ? window.makeTooth(canvas, spinEl.dataset.d, { relief: CLIENT ? 1 : 0 }) : null; } catch (err) {}
+    // тёмный облик: зуб-«рентген», линия луча идёт вместе с подсветкой внутри зуба
+    let beamEl = null, spinW = 0;
+    if (NIGHT) {
+      beamEl = document.createElement('span');
+      beamEl.className = 'xr__beam';
+      spinEl.appendChild(beamEl);
+      spinW = spinEl.offsetWidth;
+      window.addEventListener('resize', () => { spinW = spinEl.offsetWidth; });
+    }
+    const onScan = (y, a) => {
+      // холст — 136% ширины зуба, квадратный, центр совпадает с центром зуба
+      beamEl.style.transform = `translate3d(0, ${(-y * 0.68 * spinW).toFixed(1)}px, 0)`;
+      beamEl.style.opacity = a.toFixed(3);
+    };
+    try { tooth3d = window.makeTooth ? window.makeTooth(canvas, spinEl.dataset.d, { relief: CLIENT ? 1 : 0, xray: NIGHT, still: reduceMotion, onScan: NIGHT ? onScan : null }) : null; } catch (err) {}
+    if (!tooth3d && beamEl) beamEl.remove();
     let accentRgb = [0.04, 0.48, 0.42];
     if (tooth3d) {
       toothEl.classList.add('tooth--3d');

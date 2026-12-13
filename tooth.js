@@ -12,8 +12,8 @@ window.makeTooth = (canvas, path, opts) => {
 
   /* ---------- Контур: кривые → короткие отрезки ---------- */
   // понимает M, C, c, S, s, Z — этого хватает для контура зуба
-  const outline = () => {
-    const t = path.match(/[a-z]|-?\d*\.?\d+/gi);
+  const outline = (src) => {
+    const t = src.match(/[a-z]|-?\d*\.?\d+/gi);
     const pts = [];
     let i = 0, cmd = '', x = 0, y = 0, hx = 0, hy = 0;
     const num = () => +t[i++];
@@ -36,8 +36,8 @@ window.makeTooth = (canvas, path, opts) => {
   };
 
   /* ---------- «Надувание»: высота мыльной плёнки, натянутой на контур ---------- */
-  const inflate = () => {
-    const poly = outline(), S = 0.02, GX0 = -0.86, GY0 = -1.16, gx = 87, gy = 117;
+  const inflate = (src) => {
+    const poly = outline(src), S = 0.02, GX0 = -0.86, GY0 = -1.16, gx = 87, gy = 117;
     const dist = new Float32Array(gx * gy), u = new Float32Array(gx * gy);
     for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++) {
       const x = GX0 + i * S, y = GY0 + j * S;
@@ -76,12 +76,10 @@ window.makeTooth = (canvas, path, opts) => {
   };
 
   /* ---------- Сетка (surface nets) ---------- */
-  const build = () => {
-    const PUFF = 1.75;                                    // насколько сильно надут
-    const base = inflate();
+  const build = (src, PUFF, R) => {                       // PUFF — насколько сильно надут
+    const base = inflate(src);
     // лёгкий рельеф (opts.relief): два бугорка на коронке, бороздка между ними и едва заметная «шейка».
     // У самого края рельеф сходит на нет, чтобы силуэт не менялся.
-    const R = +(opts && opts.relief) || 0;
     const g = (dx, dy, w) => Math.exp(-(dx * dx + dy * dy) / w);
     const relief = (x, y) => 0.02 * (g(x + 0.34, y - 0.6, 0.035) + g(x - 0.34, y - 0.6, 0.035))
       - 0.016 * Math.exp(-(x * x) / 0.012) * clamp((y - 0.2) / 0.25, 0, 1) * clamp((0.95 - y) / 0.15, 0, 1)
@@ -139,12 +137,34 @@ window.makeTooth = (canvas, path, opts) => {
   const VS = `
     attribute vec3 p; attribute vec3 n;
     uniform mat3 r; uniform float view;
-    varying vec3 vn; varying vec3 vp;
+    varying vec3 vn; varying vec3 vp; varying float vy;
     void main() {
       vec3 q = r * p; vn = r * n; vp = q;
       float cam = 6.0;
+      vy = q.y / view * cam / (cam - q.z);               // высота точки на экране (−1 низ … 1 верх)
       gl_Position = vec4(q.xy / view * cam, -q.z * 0.3 * cam, cam - q.z);
     }`;
+  // «рентген»: зуб прозрачный, светятся края и каналы внутри; луч сканера подсвечивает полосу
+  const XFS = `
+    precision highp float;
+    uniform float part; uniform float scan; uniform float beam;
+    varying vec3 vn; varying vec3 vp; varying float vy;
+    void main() {
+      vec3 n = normalize(vn);
+      vec3 v = normalize(vec3(0.0, 0.0, 6.0) - vp);
+      float e = 1.0 - abs(dot(n, v));
+      vec3 glow = vec3(0.56, 0.89, 0.71);
+      float a = part < 0.5 ? 0.03 + 0.4 * pow(e, 2.4) : 0.09 + 0.5 * pow(e, 1.5);
+      float d = vy - scan;
+      float band = exp(-d * d / 0.0011) * beam;
+      float trail = smoothstep(0.0, 0.08, d) * smoothstep(0.55, 0.0, d) * beam;
+      a += band * (part < 0.5 ? 0.5 : 0.8) + trail * (part < 0.5 ? 0.05 : 0.22);
+      vec3 col = mix(glow, vec3(1.0), clamp(band * 0.7 + part * 0.25, 0.0, 1.0));
+      gl_FragColor = vec4(col * a, a);
+    }`;
+  const XRAY = !!(opts && opts.xray);
+  // полость зуба: камера в коронке и два канала до кончиков корней (те же координаты 200×220)
+  const PULP = 'M100 66C88 56 74 58 72 74C70 92 72 112 69 140C66 166 63 184 66 190C69 193 73 170 76 142C79 122 88 114 100 114C112 114 121 122 124 142C127 170 131 193 134 190C137 184 134 166 131 140C128 112 130 92 128 74C126 58 112 56 100 66Z';
   const FS = `
     precision highp float;
     uniform vec3 accent;
@@ -164,30 +184,35 @@ window.makeTooth = (canvas, path, opts) => {
 
   const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
   if (!gl) return null;
-  let mesh, loc, args = null;
+  let meshes, loc, args = null, scanY = 2, beamA = 0;
 
   const init = () => {
     const prog = gl.createProgram();
-    for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
+    for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, XRAY ? XFS : FS]]) {
       const s = gl.createShader(type);
       gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(prog, s);
     }
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
     gl.useProgram(prog);
-    mesh = mesh || build();
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, mesh.verts, gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.index, gl.STATIC_DRAW);
-    [['p', 3, 0], ['n', 3, 12]].forEach(([name, size, off]) => {
-      const a = gl.getAttribLocation(prog, name);
-      gl.enableVertexAttribArray(a);
-      gl.vertexAttribPointer(a, size, gl.FLOAT, false, 24, off);
+    const relief = +(opts && opts.relief) || 0;
+    meshes = meshes || (XRAY ? [build(path, 1.75, 0), build(PULP, 0.9, 0)] : [build(path, 1.75, relief)]);
+    meshes.forEach((m) => {
+      m.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bufferData(gl.ARRAY_BUFFER, m.verts, gl.STATIC_DRAW);
+      m.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.index, gl.STATIC_DRAW);
     });
-    loc = { r: gl.getUniformLocation(prog, 'r'), view: gl.getUniformLocation(prog, 'view'), accent: gl.getUniformLocation(prog, 'accent') };
-    gl.enable(gl.DEPTH_TEST);
-    gl.enable(gl.CULL_FACE);
+    loc = { p: gl.getAttribLocation(prog, 'p'), n: gl.getAttribLocation(prog, 'n'), r: gl.getUniformLocation(prog, 'r'), view: gl.getUniformLocation(prog, 'view'), accent: gl.getUniformLocation(prog, 'accent'),
+      part: gl.getUniformLocation(prog, 'part'), scan: gl.getUniformLocation(prog, 'scan'), beam: gl.getUniformLocation(prog, 'beam') };
+    gl.enableVertexAttribArray(loc.p);
+    gl.enableVertexAttribArray(loc.n);
+    if (XRAY) {
+      // прозрачный: все слои складываются светом, глубина не нужна
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+    } else {
+      gl.enable(gl.DEPTH_TEST);
+      gl.enable(gl.CULL_FACE);
+    }
     gl.clearColor(0, 0, 0, 0);
     return true;
   };
@@ -203,8 +228,42 @@ window.makeTooth = (canvas, path, opts) => {
     gl.uniformMatrix3fv(loc.r, false, [cb, sa * sb, -ca * sb, 0, ca, sa, sb, -sa * cb, ca * cb]);
     gl.uniform1f(loc.view, 1.42);
     gl.uniform3f(loc.accent, accent[0], accent[1], accent[2]);
-    gl.drawElements(gl.TRIANGLES, mesh.index.length, gl.UNSIGNED_SHORT, 0);
+    gl.uniform1f(loc.scan, scanY);
+    gl.uniform1f(loc.beam, beamA);
+    meshes.forEach((m, i) => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, m.vb);
+      gl.vertexAttribPointer(loc.p, 3, gl.FLOAT, false, 24, 0);
+      gl.vertexAttribPointer(loc.n, 3, gl.FLOAT, false, 24, 12);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
+      gl.uniform1f(loc.part, i);
+      gl.drawElements(gl.TRIANGLES, m.index.length, gl.UNSIGNED_SHORT, 0);
+    });
   };
+
+  // луч сканера: проходит сверху вниз за ~3,4 с, потом пауза; на странице его линию двигает opts.onScan
+  if (XRAY && !opts.still) {
+    const T = 4600, MOVE = 0.74, DELAY = 1800, t0 = performance.now();
+    let raf = 0, seen = true;
+    const smooth = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const tick = (now) => {
+      raf = 0;
+      const ms = now - t0 - DELAY;
+      if (ms > 0) {
+        const ph = (ms % T) / T, k = Math.min(1, ph / MOVE);
+        scanY = 1.05 - 2.1 * smooth(k);
+        beamA = ph >= MOVE ? 0 : Math.min(1, ph / 0.08, (MOVE - ph) / 0.1);
+        if (opts.onScan) opts.onScan(scanY, beamA);
+        if (args) draw(...args);
+      }
+      if (seen) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    // за пределами экрана не рисуем
+    if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => {
+      seen = en.isIntersecting;
+      if (seen && !raf) raf = requestAnimationFrame(tick);
+    }).observe(canvas);
+  }
   const resize = () => {
     const size = Math.round(canvas.offsetWidth * Math.min(window.devicePixelRatio || 1, 2.5)) || 1;
     if (canvas.width !== size) { canvas.width = size; canvas.height = size; }

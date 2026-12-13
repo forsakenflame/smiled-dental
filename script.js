@@ -12,7 +12,9 @@
   if (CLIENT) {
     if (CLIENT.branches) { FALLBACK.branches = CLIENT.branches; if (CFG.sheets) delete CFG.sheets.branches; }
     if (CLIENT.whatsapp) CFG.whatsapp = CLIENT.whatsapp;
+    if (CLIENT.look) root.dataset.look = CLIENT.look;   // свой облик страницы (например, тёмный первый экран)
   }
+  const NIGHT = !!CLIENT && CLIENT.look === 'night';
   const KK = window.I18N_KK || {};
   const DYN = window.I18N_DYN;
 
@@ -775,7 +777,7 @@
   try { Object.assign(demo, JSON.parse(localStorage.getItem(DEMO_KEY) || '{}')); } catch (e) {}
   if (demo.net !== 'one') demo.net = 'city';   // раньше был ещё режим «Разные города»
   if (/[?&]demo\b/.test(location.search)) demo.on = true;
-  if (CLIENT) demo = { on: false, theme: CLIENT.theme || 'mint', color: CLIENT.color || '', name: CLIENT.name, net: 'city' };
+  if (CLIENT) demo = { on: false, theme: CLIENT.theme || 'mint', color: CLIENT.color || '', name: CLIENT.name, net: CLIENT.net || 'city' };
   // на личной странице клиники ничего не запоминаем: обычный демо-сайт остаётся как был
   const saveDemo = () => { if (CLIENT) return; try { localStorage.setItem(DEMO_KEY, JSON.stringify(demo)); } catch (e) {} };
 
@@ -791,7 +793,10 @@
 
   // знак клиники: зуб с дугой (перерисован по мотивам логотипа клиники — для макета)
   const CLIENT_MARK = (stroke) => `<path d="M100 24C82 11 52 9 38 27 22 47 26 81 34 105c6 18 10 36 12 58 2 24 6 44 18 44s16-18 20-36c4-16 8-26 16-26s12 10 16 26c4 18 8 36 20 36s16-20 18-44c2-22 6-40 12-58 8-24 12-58-4-78-14-18-44-16-62-3Z" transform="translate(14 6) scale(0.86)" fill="#fff" stroke="${stroke}" stroke-width="10" stroke-linejoin="round"/><path d="M58 52c-12 8-14 26-10 42" transform="translate(14 6) scale(0.86)" fill="none" stroke="${stroke}" stroke-opacity="0.28" stroke-width="9" stroke-linecap="round"/><path d="M14 150c34 40 120 52 180-24" fill="none" stroke="${stroke}" stroke-width="14" stroke-linecap="round"/>`;
-  const clientMarkSVG = (cls, stroke = 'var(--accent)') => `<svg class="${cls}" viewBox="0 0 210 210" aria-hidden="true">${CLIENT_MARK(stroke)}</svg>`;
+  // Z3: открытый контур зуба, внутри Z и маленькая 3 (по мотивам логотипа клиники)
+  const Z3_MARK = (stroke) => `<g transform="translate(14 8) scale(0.86)"><path d="M100 24C82 11 52 9 38 27 22 47 26 81 34 105c6 18 10 36 12 58 2 24 6 44 18 44s16-18 20-36c4-16 8-26 16-26s12 10 16 26c4 18 8 36 20 36s16-20 18-44c2-22 6-40 12-58" fill="none" stroke="${stroke}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M74 80H124L76 132H128" fill="none" stroke="${stroke}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M140 52c4-6 18-6 20 1 2 6-5 9-10 9 6 0 13 3 11 10-2 8-17 8-22 1" fill="none" stroke="${stroke}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  const markOf = (stroke) => (CLIENT && CLIENT.mark === 'z3' ? Z3_MARK(stroke) : CLIENT_MARK(stroke));
+  const clientMarkSVG = (cls, stroke = CLIENT && CLIENT.mark === 'z3' ? 'currentColor' : 'var(--accent)') => `<svg class="${cls}" viewBox="0 0 210 210" aria-hidden="true">${markOf(stroke)}</svg>`;
   function applyClientBrand(accent) {
     brandEls.forEach((el) => { el.innerHTML = CLIENT.wordmark || esc(CLIENT.name); });
     document.querySelectorAll('.logo').forEach((el) => {
@@ -799,7 +804,10 @@
       const old = el.querySelector('.logo__mark');
       if (old && !old.classList.contains('logo__mark--client')) old.outerHTML = clientMarkSVG('logo__mark logo__mark--client');
     });
-    favicon.href = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 210">${CLIENT_MARK(accent)}</svg>`);
+    favicon.href = 'data:image/svg+xml,' + encodeURIComponent(CLIENT.mark === 'z3'
+      ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 210"><rect width="210" height="210" rx="52" fill="${accent}"/>${Z3_MARK('#fff')}</svg>`
+      : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 210">${CLIENT_MARK(accent)}</svg>`);
+    if (CLIENT.mark) document.querySelectorAll('.logo').forEach((el) => el.classList.add('logo--' + CLIENT.mark));
     const concept = document.querySelector('[data-i18n="footer.concept"]'), note = document.querySelector('[data-i18n="footer.client"]');
     if (concept && note) { concept.hidden = true; note.hidden = false; }
   }
@@ -823,7 +831,7 @@
     // цвет
     const accent = demo.color ? readable(demo.color) : (THEMES[demo.theme] || THEMES.mint).accent;
     if (demo.color) root.style.setProperty('--accent', accent); else root.style.removeProperty('--accent');
-    themeMeta.content = (THEMES[demo.theme] || THEMES.mint).bg;
+    themeMeta.content = NIGHT ? '#08190f' : (THEMES[demo.theme] || THEMES.mint).bg;
     // название
     const name = demo.name.trim();
     brandEls.forEach((el, i) => { if (name) el.textContent = name; else el.innerHTML = brandHTML[i]; });
@@ -1232,7 +1240,13 @@
     return `<svg class="tooth__orbit ${cls}" viewBox="0 0 400 400" aria-hidden="true"><defs>${defs}
       ${half === 'all' ? '' : `<linearGradient id="orbm-${half}" gradientUnits="userSpaceOnUse" x1="0" y1="-22" x2="0" y2="22"><stop offset="0" stop-color="#fff" stop-opacity="${half === 'front' ? 0 : 1}"/><stop offset="1" stop-color="#fff" stop-opacity="${half === 'front' ? 1 : 0}"/></linearGradient><mask id="orb-${half}" maskUnits="userSpaceOnUse" x="-300" y="-300" width="600" height="600"><rect x="-300" y="-300" width="600" height="600" fill="url(#orbm-${half})"/></mask>`}</defs>${rings}</svg>`;
   };
-  if (CLIENT && toothEl) {
+  if (CLIENT && toothEl && NIGHT) {
+    // тёмный облик: зуб «на сканере» — мягкое свечение, уголки рамки и луч, который проходит сверху вниз
+    toothEl.classList.add('tooth--client', 'tooth--scan');
+    $('.tooth__float').insertAdjacentHTML('beforebegin', `<span class="scan__glow"></span>
+      <svg class="scan__frame" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14V0H14M86 0H100V14M100 86V100H86M14 100H0V86" vector-effect="non-scaling-stroke"/></svg>
+      <span class="scan__win"><span class="scan__beam"></span></span>`);
+  } else if (CLIENT && toothEl) {
     toothEl.classList.add('tooth--client');
     $('.tooth__float').insertAdjacentHTML('beforebegin', orbitSVG('tooth__orbit--back', 'back'));
     $('.tooth__float').insertAdjacentHTML('afterend', orbitSVG('tooth__orbit--front', 'front'));
@@ -1376,8 +1390,9 @@
     const intro = document.createElement('div');
     intro.className = 'intro';
     intro.setAttribute('aria-hidden', 'true');
-    intro.innerHTML = `<div class="intro__orbits">${orbitSVG('intro__orbit', 'all')}</div>
-      <div class="logo logo--client intro__logo">${hLogo.innerHTML}</div>`;
+    intro.innerHTML = `${NIGHT ? '<span class="intro__scan"></span>' : `<div class="intro__orbits">${orbitSVG('intro__orbit', 'all')}</div>`}
+      <div class="${hLogo.className} intro__logo">${hLogo.innerHTML}</div>`;
+    if (NIGHT) intro.classList.add('intro--night');
     body.appendChild(intro);
     body.classList.add('is-intro');
     const E = 'cubic-bezier(0.23, 1, 0.32, 1)', IO = 'cubic-bezier(0.65, 0, 0.35, 1)';
@@ -1412,7 +1427,10 @@
       if (i === 0) p.animate([{ fillOpacity: 0 }, { fillOpacity: 1 }], { duration: 500, delay: 450, fill: 'both' });
     });
     letters.forEach((ch, i) => ch.animate([{ opacity: 0, transform: 'translateY(0.35em)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 260 + i * 38, easing: E, fill: 'both' }));
-    orbits.animate([{ opacity: 0, transform: 'scale(0.82) rotate(-8deg)' }, { opacity: 1, transform: 'none' }], { duration: 1000, delay: 120, easing: E, fill: 'both' });
+    if (orbits) orbits.animate([{ opacity: 0, transform: 'scale(0.82) rotate(-8deg)' }, { opacity: 1, transform: 'none' }], { duration: 1000, delay: 120, easing: E, fill: 'both' });
+    // тёмный облик: луч сканера один раз проходит по экрану сверху вниз
+    const scan = intro.querySelector('.intro__scan');
+    if (scan) scan.animate([{ transform: 'translateY(-12vh)', opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { transform: 'translateY(104vh)', opacity: 0 }], { duration: 1250, delay: 80, easing: 'cubic-bezier(0.45, 0, 0.25, 1)', fill: 'both' });
 
     // 2) перелёт: логотип — в шапку, орбиты — вокруг зуба на первом экране
     setTimeout(() => {
@@ -1425,7 +1443,7 @@
       const [lx, ly] = shift(logo, hLogo);
       logo.animate([{ transform: `scale(${k})` }, { transform: `translate(${lx}px, ${ly}px) scale(1)` }], { duration: 850, easing: IO, fill: 'forwards' });
       const target = $('.tooth__orbit--back');
-      if (target) {
+      if (target && orbits) {
         const [ox, oy, os] = shift(orbits, target);
         orbits.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: `translate(${ox}px, ${oy}px) scale(${os})`, opacity: 0 }], { duration: 900, easing: IO, fill: 'forwards' });
       }

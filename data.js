@@ -47,7 +47,8 @@ window.SMILED_CITIES = {
   'астана': { slug: 'astana', inRu: 'в Астане', inKk: 'Астанада' },
   'алматы': { slug: 'almaty', inRu: 'в Алматы', inKk: 'Алматыда' },
   'караганда': { slug: 'karaganda', inRu: 'в Караганде', inKk: 'Қарағандыда' },
-  'шымкент': { slug: 'shymkent', inRu: 'в Шымкенте', inKk: 'Шымкентте' }
+  'шымкент': { slug: 'shymkent', inRu: 'в Шымкенте', inKk: 'Шымкентте' },
+  'экибастуз': { slug: 'ekibastuz', inRu: 'в Экибастузе', inKk: 'Екібастұзда' }
 };
 
 /* Запасные данные — копия файлов из data/. */

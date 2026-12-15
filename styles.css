@@ -2950,3 +2950,11 @@ html[data-layout='implant'] .promo { padding-block: clamp(28px, 3vw, 40px) clamp
   .rate__val { gap: 5px; }
   .rate__val small { margin-left: 2px; font-size: 13px; }
 }
+
+/* Z3: филиал в форме записи — кнопками, под ними адрес и часы */
+.form__branch--pick { display: grid; gap: 8px; padding: 0; border-radius: 0; background: none; }
+.form__branch--pick .form__blbl { font-size: 15px; font-weight: 600; color: var(--ink); }
+.form__branch--pick .chip span { color: var(--ink); }
+.form__branch--pick .chip input:checked + span { color: #fff; }
+.form__bchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.form__baddr { font-size: 13px; line-height: 1.45; color: var(--ink-soft); }

@@ -39,6 +39,11 @@
     // «Как это проходит» ведёт к шагам имплантации
     const second = document.querySelector('.hero__actions .btn--ghost');
     if (second) second.setAttribute('href', '#visit');
+    // контакты: своя строка «Написать в WhatsApp» (заявки демо идут на CLIENT.whatsapp)
+    const contactsList = document.getElementById('contacts');
+    if (contactsList && CLIENT.whatsapp && CT['c.wa']) contactsList.insertAdjacentHTML('beforeend', `
+            <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /><path d="M8.5 9.5c0 3.3 2.7 6 6 6l1.3-1.6-2-1-1 .8a4 4 0 0 1-2.5-2.5l.8-1-1-2-1.6 1.3Z" /></svg>
+              <a class="link" id="cWa" href="https://wa.me/${CLIENT.whatsapp}" target="_blank" rel="noopener" data-i18n="c.wa">${ru('c.wa')}</a></li>`);
     // отзывы: вместо примеров — настоящий рейтинг клиники в 2ГИС (CLIENT.rating)
     const revSec = document.getElementById('reviews');
     if (revSec && CLIENT.rating) {
@@ -1494,6 +1499,9 @@
   });
   $('#formReset').addEventListener('click', () => {
     form.reset();
+    // сброс формы снимает и кнопку филиала — возвращаем выбранный
+    const fb = branch && document.querySelector(`#formBranch input[value="${CSS.escape(branch.id)}"]`);
+    if (fb) fb.checked = true;
     form.classList.remove('is-sent');
     nameInput.focus({ preventScroll: true });
   });
@@ -1509,6 +1517,8 @@
   function updateWa() {
     const hello = d().wa.hello + (branch ? `\n${d().net.branch}: ${branchName()}` : '');
     mbarWa.href = `https://wa.me/${waNumber()}?text=${encodeURIComponent(hello)}`;
+    const cWa = $('#cWa');
+    if (cWa) cWa.href = mbarWa.href;
   }
   const nearEnd = new Set();
   const updateMbar = () => {
@@ -1828,6 +1838,29 @@
     if (mode === 'city') return cities.slice(0, 1);
     return cities;
   }
+  // филиал в форме записи: у Z3 (2–3 филиала) — кнопками прямо в форме, у остальных — строкой
+  let fbKey = '';
+  const renderFormBranch = (n) => {
+    const all = netCities().flatMap((c) => c.branches);
+    const pick = !!CLIENT && CLIENT.layout === 'implant' && all.length > 1 && all.length <= 3;
+    formBranchEl.classList.toggle('form__branch--pick', pick);
+    if (!pick) { fbKey = ''; formBranchEl.innerHTML = `<span>${esc(n.branch)}</span><b>${esc(branchName())}</b>`; return; }
+    const byCity = all.every((b) => b.city.branches.length === 1);   // в каждом городе один филиал — хватит названия города
+    const key = lang + all.map((b) => b.id).join();
+    if (key !== fbKey) {
+      fbKey = key;
+      formBranchEl.innerHTML = `<span class="form__blbl" id="fbLbl">${esc(n.branch)}</span>
+        <span class="chips form__bchips" role="radiogroup" aria-labelledby="fbLbl">${all.map((b) => `<label class="chip"><input type="radio" name="fBranch" value="${esc(b.id)}" /><span>${esc(byCity ? b.city[lang] : `${b.city[lang]}, ${b[lang]}`)}</span></label>`).join('')}</span>
+        <small class="form__baddr"></small>`;
+    }
+    formBranchEl.querySelector(`input[value="${CSS.escape(branch.id)}"]`).checked = true;
+    formBranchEl.querySelector('.form__baddr').textContent = [branch.addr[lang], branch.hours[lang]].filter(Boolean).join(' · ');
+  };
+  formBranchEl.addEventListener('change', (e) => {
+    if (e.target.name !== 'fBranch') return;
+    const b = netCities().flatMap((c) => c.branches).find((x) => x.id === e.target.value);
+    if (b) { pickBranch(b); renderNet(true); }
+  });
   // контакты, карта, подсказка в форме — под выбранный филиал (или как было, если филиал один)
   const fillBranch = () => {
     const base = (el) => (lang === 'kk' && KK[el.dataset.i18n]) || ruText.get(el);
@@ -1836,7 +1869,7 @@
       const addr = [branch.city[lang], branch.addr[lang]].filter(Boolean).join(', ');
       addrEl.innerHTML = esc(addr) + (demo.net !== 'one' && !branch.gis ? ` <small>${esc(n.fake)}</small>` : '')   // есть карточка в 2ГИС — адрес настоящий;
       hoursEl.textContent = branch.hours[lang];
-      formBranchEl.innerHTML = `<span>${esc(n.branch)}</span><b>${esc(branchName())}</b>`;
+      renderFormBranch(n);
     } else {
       addrEl.innerHTML = base(addrEl);
       hoursEl.innerHTML = base(hoursEl);
@@ -1936,7 +1969,7 @@
     branch = b;
     fillBranch();
     if (reduceMotion || !contactsEl.animate) return;
-    [contactsEl, formBranchEl].forEach((el) => el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }));
+    [contactsEl, formBranchEl.querySelector('.form__baddr') || formBranchEl].forEach((el) => el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }));
   };
   const branchCards = (city) => city.branches.map((b, i) => `
     <label class="net__card"><input type="radio" name="netBranch" value="${i}"${branch && branch.id === b.id ? ' checked' : ''} />

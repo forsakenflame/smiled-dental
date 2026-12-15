@@ -39,6 +39,24 @@
     // «Как это проходит» ведёт к шагам имплантации
     const second = document.querySelector('.hero__actions .btn--ghost');
     if (second) second.setAttribute('href', '#visit');
+    // отзывы: вместо примеров — настоящий рейтинг клиники в 2ГИС (CLIENT.rating)
+    const revSec = document.getElementById('reviews');
+    if (revSec && CLIENT.rating) {
+      revSec.classList.add('reviews--rate');
+      const tag = revSec.querySelector('.section__lead .tag');
+      if (tag) tag.remove();
+      const star = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z"/></svg>';
+      revSec.querySelector('.section__head').insertAdjacentHTML('afterend', `
+        <div class="rate reveal" id="rate">
+          <div class="rate__sum">
+            <p class="rate__k" data-i18n="rate.k">${ru('rate.k')}</p>
+            <div class="rate__big"><b id="rateScore"></b><span class="rate__stars" role="img" data-i18n-aria="rate.stars" aria-label="${ru('rate.stars')}">${star.repeat(5)}</span></div>
+            <p class="rate__total"><b id="rateTotal"></b> <span data-i18n="rate.all">${ru('rate.all')}</span></p>
+          </div>
+          <ul class="rate__list" id="rateList"></ul>
+          <p class="rate__src" data-i18n="rate.src">${ru('rate.src')}</p>
+        </div>`);
+    }
     // четвёртый шаг имплантации
     const steps = document.querySelector('.steps');
     if (steps) {
@@ -1863,6 +1881,57 @@
     revChips.scrollTo({ left: revChips.scrollLeft + r.left - box.left - (box.width - r.width) / 2, behavior: reduceMotion ? 'auto' : 'smooth' });
     if (!reduceMotion && revLink.animate) revLink.animate([{ transform: 'scale(0.96)' }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
   });
+  /* ---------- Z3: рейтинг в 2ГИС по городам ---------- */
+  const rateEl = $('#rate');
+  if (rateEl) {
+    const R = CLIENT.rating;
+    const total = R.reduce((a, r) => a + r.votes, 0);
+    const num = (v) => v.toFixed(1).replace('.', ',');
+    const votesWord = (n) => {
+      if (lang === 'kk') return 'баға';
+      const a = n % 10, b = n % 100;
+      return a === 1 && b !== 11 ? 'оценка' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'оценки' : 'оценок';
+    };
+    const L = () => (lang === 'kk' ? 1 : 0);
+    const arrow = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>';
+    const miniStar = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z"/></svg>';
+    $('#rateScore').textContent = num(R.reduce((a, r) => a + r.score * r.votes, 0) / total);
+    const totalEl = $('#rateTotal');
+    let counted = reduceMotion;
+    const renderRate = () => {
+      totalEl.innerHTML = `<span class="rate__n">${counted ? total : 0}</span> ${votesWord(total)}`;
+      $('#rateList').innerHTML = R.map((r) => `
+        <li><a class="rate__row" href="${esc(gisLang(r.gis))}/tab/reviews" target="_blank" rel="noopener">
+          <span class="rate__place"><b>${esc(r.city[L()])}</b><small>${esc(r.addr[L()])}</small></span>
+          <span class="rate__val">${miniStar}<b>${num(r.score)}</b><small>${r.votes} ${votesWord(r.votes)}</small></span>
+          <span class="rate__go">${esc(CT['rate.read'][L()])}${arrow}</span>
+        </a></li>`).join('');
+    };
+    renderRate();
+    new MutationObserver(renderRate).observe(root, { attributes: true, attributeFilter: ['lang'] });
+    // карточка видна — звёзды загораются по очереди, число оценок «набегает»
+    const countUp = () => {
+      const t0 = performance.now();
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / 1200);
+        const n = totalEl.querySelector('.rate__n');
+        if (n) n.textContent = Math.round(total * (1 - Math.pow(1 - k, 3)));
+        if (k < 1) requestAnimationFrame(step); else counted = true;
+      };
+      requestAnimationFrame(step);
+    };
+    if (reduceMotion || !('IntersectionObserver' in window)) rateEl.classList.add('is-on');
+    else {
+      const io = new IntersectionObserver((es) => {
+        if (!es.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        rateEl.classList.add('is-on');
+        setTimeout(countUp, 250);
+      }, { threshold: 0.45 });
+      io.observe(rateEl);
+    }
+  }
+
   const pickBranch = (b) => {
     branch = b;
     fillBranch();

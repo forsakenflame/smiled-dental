@@ -2868,3 +2868,85 @@ html[data-layout='clinic'] .nav__link { white-space: nowrap; }
 /* Z3: расстояния между блоками ровнее и меньше */
 html[data-layout='implant'] .section { padding-block: clamp(36px, 4vw, 52px); }
 html[data-layout='implant'] .promo { padding-block: clamp(28px, 3vw, 40px) clamp(36px, 4vw, 52px); }
+
+/* ---------- Z3: настоящий рейтинг в 2ГИС вместо примеров отзывов ---------- */
+.reviews--rate .reviews__list, .reviews--rate .reviews__more { display: none; }
+.rate {
+  --star: #f2a516;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  grid-template-areas: 'sum list' 'sum src';
+  column-gap: clamp(28px, 5vw, 72px);
+  row-gap: 14px;
+  align-items: center;
+  padding: clamp(28px, 4vw, 52px);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.rate__sum { grid-area: sum; min-width: 0; }
+.rate__k { font-size: 13px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); }
+.rate__big { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; margin-top: 12px; }
+.rate__big b { font-size: clamp(4rem, 8vw, 6.4rem); font-weight: 600; line-height: 0.9; letter-spacing: -0.05em; color: var(--ink); }
+.rate__stars { display: flex; gap: 4px; }
+.rate__stars svg { width: clamp(22px, 2.4vw, 30px); height: clamp(22px, 2.4vw, 30px); fill: var(--star); }
+.rate__total { margin-top: 16px; font-size: 17px; color: var(--ink-soft); }
+.rate__total b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rate__list { grid-area: list; min-width: 0; }
+.rate__list li + li .rate__row { border-top: 1px solid var(--line); }
+.rate__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 28px;
+  padding: 20px 0;
+  min-height: 44px;
+}
+.rate__place b { display: block; font-size: 21px; font-weight: 600; letter-spacing: -0.015em; transition: color 0.25s var(--ease); }
+.rate__place small { display: block; margin-top: 2px; font-size: 14px; color: var(--ink-soft); }
+.rate__val { display: flex; align-items: center; gap: 6px; min-width: 148px; white-space: nowrap; }   /* одна ширина — звёзды в строках друг под другом */
+.rate__val svg { width: 18px; height: 18px; fill: var(--star); }
+.rate__val b { font-size: 20px; font-weight: 600; }
+.rate__val small { margin-left: 4px; font-size: 14px; color: var(--ink-soft); }
+.rate__go { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+.rate__go .icon { width: 16px; height: 16px; stroke-width: 2; transition: transform 0.25s var(--ease); }
+.rate__src { grid-area: src; font-size: 13px; color: var(--ink-soft); }
+@media (hover: hover) {
+  .rate__row:hover .rate__place b { color: var(--accent); }
+  .rate__row:hover .rate__go .icon { transform: translate(2px, -2px); }
+}
+.rate__row:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+/* звёзды загораются по очереди, когда карточка видна */
+@media (prefers-reduced-motion: no-preference) {
+  .rate__stars svg { opacity: 0; transform: scale(0.4) rotate(-20deg); transition: opacity 0.3s var(--ease), transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .rate.is-on .rate__stars svg { opacity: 1; transform: none; }
+  .rate__stars svg:nth-child(2) { transition-delay: 0.09s; }
+  .rate__stars svg:nth-child(3) { transition-delay: 0.18s; }
+  .rate__stars svg:nth-child(4) { transition-delay: 0.27s; }
+  .rate__stars svg:nth-child(5) { transition-delay: 0.36s; }
+}
+@media (min-width: 861px) and (max-width: 1180px) {
+  .rate { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); column-gap: 40px; }
+  .rate__row { column-gap: 18px; }
+}
+@media (max-width: 860px) {
+  .rate { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'sum' 'list' 'src'; row-gap: 0; }
+  .rate__list { margin-top: 22px; border-top: 1px solid var(--line); }
+  .rate__src { margin-top: 14px; }
+}
+@media (max-width: 560px) {
+  /* город и адрес — на всю ширину, под ними оценка и ссылка */
+  .rate__row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 12px; padding: 16px 0; }
+  .rate__place { flex: 1 0 100%; }
+  .rate__val { min-width: 0; }
+  .rate__go { font-size: 14px; min-height: 32px; }
+}
+@media (max-width: 420px) {
+  .rate { padding: 24px 20px; }
+  .rate__big b { font-size: 3.6rem; }
+  .rate__stars svg { width: 20px; height: 20px; }
+  .rate__place b { font-size: 19px; }
+  .rate__row { column-gap: 8px; }
+  .rate__val { gap: 5px; }
+  .rate__val small { margin-left: 2px; font-size: 13px; }
+}

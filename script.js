@@ -44,6 +44,33 @@
     if (contactsList && CLIENT.whatsapp && CT['c.wa']) contactsList.insertAdjacentHTML('beforeend', `
             <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /><path d="M8.5 9.5c0 3.3 2.7 6 6 6l1.3-1.6-2-1-1 .8a4 4 0 0 1-2.5-2.5l.8-1-1-2-1.6 1.3Z" /></svg>
               <a class="link" id="cWa" href="https://wa.me/${CLIENT.whatsapp}" target="_blank" rel="noopener" data-i18n="c.wa">${ru('c.wa')}</a></li>`);
+    // «Снимки до и после»: рисованные рентген-снимки (xray.js) с ползунком-сканером
+    const revBlock = document.getElementById('reviews');
+    if (revBlock && window.xrayArt && CT['xc.t']) {
+      const grip = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg>';
+      revBlock.insertAdjacentHTML('beforebegin', `
+    <section class="section xcase" id="xcase" aria-labelledby="xcTitle">
+      <div class="container">
+        <div class="section__head reveal">
+          <h2 class="section__title" id="xcTitle" data-i18n="xc.t">${ru('xc.t')}</h2>
+          <p class="section__lead"><span class="tag" data-i18n="xc.tag">${ru('xc.tag')}</span> <span data-i18n="xc.p">${ru('xc.p')}</span></p>
+        </div>
+        <div class="xc reveal" id="xc">
+          <div class="xc__tabs" role="group" data-i18n-aria="xc.cases" aria-label="${ru('xc.cases')}">
+            ${[1, 2, 3].map((i) => `<button type="button" class="xc__tab" data-case="${i}" aria-pressed="${i === 1}"><span class="xc__n" aria-hidden="true">0${i}</span><span data-i18n="xc.${i}">${ru('xc.' + i)}</span></button>`).join('')}
+          </div>
+          <div class="xc__view" id="xcView" style="--xp:50">
+            <div class="xc__img xc__after" id="xcAfter"></div>
+            <div class="xc__img xc__before" id="xcBefore"></div>
+            <span class="xc__tag xc__tag--b" aria-hidden="true" data-i18n="xc.before">${ru('xc.before')}</span>
+            <span class="xc__tag xc__tag--a" aria-hidden="true" data-i18n="xc.after">${ru('xc.after')}</span>
+            <span class="xc__line"><span class="xc__knob" id="xcKnob" role="slider" tabindex="0" data-i18n-aria="xc.drag" aria-label="${ru('xc.drag')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">${grip}</span></span>
+          </div>
+          <div class="xc__info" id="xcInfo" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>`);
+    }
     // отзывы: вместо примеров — настоящий рейтинг клиники в 2ГИС (CLIENT.rating)
     const revSec = document.getElementById('reviews');
     if (revSec && CLIENT.rating) {
@@ -1914,6 +1941,115 @@
     revChips.scrollTo({ left: revChips.scrollLeft + r.left - box.left - (box.width - r.width) / 2, behavior: reduceMotion ? 'auto' : 'smooth' });
     if (!reduceMotion && revLink.animate) revLink.animate([{ transform: 'scale(0.96)' }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
   });
+  /* ---------- Z3: снимки до и после ---------- */
+  const xcEl = $('#xc');
+  if (xcEl) {
+    const IDS = ['implant', 'bridge', 'canal'];
+    const view = $('#xcView'), knob = $('#xcKnob'), info = $('#xcInfo');
+    let cur = 1, anim = 0, touched = false;
+    const L = () => (lang === 'kk' ? 1 : 0);
+    const setP = (p) => {
+      p = Math.max(0, Math.min(100, p));
+      view.style.setProperty('--xp', p.toFixed(2));
+      knob.setAttribute('aria-valuenow', String(Math.round(p)));
+    };
+    // сканер сам проезжает по снимку: «до» уступает место «после»
+    const sweep = (from, to, dur, delay = 0) => {
+      cancelAnimationFrame(anim);
+      if (reduceMotion) { setP(to); return; }
+      setP(from);
+      const t0 = performance.now() + delay;
+      const easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      const tick = (now) => {
+        const k = Math.max(0, Math.min(1, (now - t0) / dur));
+        setP(from + (to - from) * easeIO(k));
+        if (k < 1) anim = requestAnimationFrame(tick);
+      };
+      anim = requestAnimationFrame(tick);
+    };
+    const renderInfo = () => {
+      const t = (k) => CT[k][L()];
+      info.innerHTML = `<h3 class="xc__title">${t(`xc.${cur}t`)}</h3>
+        <dl class="xc__dl">
+          <div class="xc__row"><dt>${t('xc.was')}</dt><dd>${t(`xc.${cur}w`)}</dd></div>
+          <div class="xc__row"><dt>${t('xc.did')}</dt><dd>${t(`xc.${cur}d`)}</dd></div>
+          <div class="xc__row xc__row--time"><dt>${t('xc.time')}</dt><dd>${t(`xc.${cur}s`)}</dd></div>
+        </dl>`;
+    };
+    const show = (i, play) => {
+      cur = i;
+      $('#xcBefore').innerHTML = window.xrayArt(IDS[i - 1], 'a', 'xa' + i);
+      $('#xcAfter').innerHTML = window.xrayArt(IDS[i - 1], 'b', 'xb' + i);
+      xcEl.querySelectorAll('.xc__tab').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.case === i)));
+      renderInfo();
+      if (play) {
+        if (!reduceMotion) [view, info].forEach((el) => el.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 380, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }));
+        sweep(100, 50, 1000, 120);
+      }
+    };
+    show(1, false);
+    setP(reduceMotion ? 50 : 100);
+    new MutationObserver(renderInfo).observe(root, { attributes: true, attributeFilter: ['lang'] });
+    xcEl.querySelector('.xc__tabs').addEventListener('click', (e) => {
+      const b = e.target.closest('.xc__tab');
+      if (b && +b.dataset.case !== cur) show(+b.dataset.case, true);
+    });
+    // раздел показался — сканер один раз проходит по первому снимку
+    if (!reduceMotion && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver((es) => {
+        if (!es.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        if (!touched) sweep(100, 50, 1400, 350);
+      }, { threshold: 0.55 });
+      io.observe(view);
+    }
+    // перетаскивание: мышью сразу, пальцем — только если тянут вбок (вверх-вниз — прокрутка страницы)
+    let drag = null;
+    const at = (e) => { const r = view.getBoundingClientRect(); return ((e.clientX - r.left) / r.width) * 100; };
+    view.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      touched = true;
+      cancelAnimationFrame(anim);
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, on: e.pointerType === 'mouse' };
+      if (drag.on) { try { view.setPointerCapture(e.pointerId); } catch (err) {} view.classList.add('is-drag'); setP(at(e)); }
+    });
+    view.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.on) {
+        const dx = Math.abs(e.clientX - drag.x), dy = Math.abs(e.clientY - drag.y);
+        if (dx < 6 && dy < 6) return;
+        if (dy > dx) { drag = null; return; }
+        drag.on = true;
+        view.classList.add('is-drag');
+        try { view.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      e.preventDefault();
+      setP(at(e));
+    });
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const { on, x } = drag;
+      drag = null;
+      view.classList.remove('is-drag');
+      // короткое касание без протягивания — сканер плавно переезжает в это место
+      if (!on && e.type === 'pointerup' && Math.abs(e.clientX - x) < 6) {
+        const from = +view.style.getPropertyValue('--xp');
+        sweep(from, Math.max(0, Math.min(100, at(e))), 420);
+      }
+    };
+    view.addEventListener('pointerup', end);
+    view.addEventListener('pointercancel', end);
+    knob.addEventListener('keydown', (e) => {
+      const now = +knob.getAttribute('aria-valuenow');
+      const to = { ArrowLeft: now - 5, ArrowDown: now - 5, ArrowRight: now + 5, ArrowUp: now + 5, Home: 0, End: 100 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      touched = true;
+      cancelAnimationFrame(anim);
+      setP(to);
+    });
+  }
+
   /* ---------- Z3: рейтинг в 2ГИС по городам ---------- */
   const rateEl = $('#rate');
   if (rateEl) {

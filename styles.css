@@ -2019,35 +2019,6 @@ html[data-look='night'] .footer__legal p:first-child { color: var(--on-night); }
 }
 .credit__nums span { font-size: 14px; color: var(--on-night-soft, rgba(255, 255, 255, 0.7)); }
 
-.cities__list { display: grid; grid-template-columns: repeat(2, 1fr); gap: clamp(16px, 2vw, 24px); }
-.city {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: clamp(24px, 3vw, 36px);
-  border-radius: var(--r);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  overflow: hidden;
-}
-.city::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 20%, transparent));
-}
-.city__num { font-size: 13px; font-weight: 600; letter-spacing: 0.2em; color: var(--accent); }
-.city__name { margin-top: 10px; font-size: clamp(1.8rem, 3vw, 2.4rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
-.city__addr { margin-top: 14px; font-weight: 500; }
-.city__hours { margin-top: 4px; color: var(--ink-soft); font-size: 15px; }
-.city__phone { margin-top: 10px; display: inline-flex; align-items: center; min-height: 44px; }
-.city__go { margin-top: auto; }
-.city__phone + .city__go, .city__hours + .city__go { margin-top: 18px; }
-
 @media (max-width: 960px) {
   html[data-look='night'] .hero { padding-bottom: clamp(96px, 16vw, 130px); }
   .credit__card { grid-template-columns: 1fr; }
@@ -2058,7 +2029,6 @@ html[data-look='night'] .footer__legal p:first-child { color: var(--on-night); }
   .steps--4 { grid-template-columns: 1fr; }
   .prices.prices--cards { grid-template-columns: 1fr; }
   .pcard--main, .pcard--wide-t { grid-column: auto; }
-  .cities__list { grid-template-columns: 1fr; }
   .credit__nums { order: -1; }
   .credit__btn { width: 100%; }
 }
@@ -3105,4 +3075,72 @@ html[data-layout='implant'] .promo { padding-block: clamp(28px, 3vw, 40px) clamp
   .xc__tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; overflow: visible; }
   .xc__tab { justify-content: center; padding: 8px 6px; font-size: 14px; }
   .xc__n { display: none; }
+}
+
+/* ---------- Z3: чистка и удобство на телефоне (22.12.2026) ---------- */
+.sample-note { margin-top: 16px; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
+.net--solo .net__list { display: none; }
+.net--solo .net__cities { margin-bottom: 0; }
+.pcard__tog, .mbar__wa[hidden] { display: none; }
+html[data-layout='implant'] .contacts li { align-items: center; }
+html[data-layout='implant'] .contacts .icon { margin-top: 0; }
+html[data-layout='implant'] .contacts .link { display: inline-flex; align-items: center; min-height: 46px; margin-block: -10px; }
+@media (max-width: 960px) {
+  /* сначала заголовок и смысл, потом цифры */
+  html[data-layout='implant'] .credit__nums { order: 0; }
+}
+@media (max-width: 700px) {
+  /* первый экран: зуб меньше — заголовок и кнопки видны сразу */
+  html[data-look='night'] .tooth { width: min(44vw, 178px); }
+  html[data-look='night'] .hero__inner { gap: 14px; }
+  html[data-look='night'] .tooth--scan .tooth__hint { display: none; }
+  html[data-look='night'] .hero__title { font-size: clamp(1.9rem, 8.6vw, 2.5rem); }
+  html[data-look='night'] .hero__lead { margin-top: 12px; line-height: 1.5; }
+  html[data-look='night'] .hero__actions { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  html[data-look='night'] .hero__actions .btn { min-width: 0; padding-inline: 8px; font-size: 15px; }
+  /* шаги — плотнее, без пустот */
+  html[data-layout='implant'] .steps { grid-auto-rows: auto; gap: 24px; }
+  html[data-layout='implant'] .tline { margin-top: 32px; }
+  /* цены: направление раскрывается нажатием */
+  .prices.prices--cards { gap: 10px; }
+  .pcard__head { position: relative; padding-right: 48px; }
+  .pcard__tog {
+    display: grid;
+    place-items: center end;
+    position: absolute;
+    inset: -12px 0;
+    width: 100%;
+    padding: 0 10px 0 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--accent);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .pcard__tog .icon { width: 22px; height: 22px; stroke-width: 2; transition: transform 0.3s var(--ease); }
+  .pcard__tog:active { opacity: 0.6; }
+  .pcard--main .pcard__tog { color: var(--glow, #8fe3b6); }
+  .pcard.is-open .pcard__tog .icon { transform: rotate(180deg); }
+  .pcard:not(.is-open) .pcard__list { display: none; }
+  .pcard:not(.is-open) .pcard__head { margin-bottom: 0; }
+  .pcard .price { grid-template-columns: 1fr auto; }
+  .pcard .price__month { font-size: 13px; }
+  /* запись: сразу форма, список «что будет на приёме» уже есть выше в шагах */
+  .first__list { display: none; }
+  .calc__go { padding-inline: 8px; font-size: 15px; }
+}
+@media (min-width: 961px) {
+  /* «под контролем 3D» — одной строкой и не правее общей сетки */
+  html[data-look='night'] .hero__title { font-size: clamp(2.85rem, 4.1vw, 3.75rem); }
+}
+@media (max-width: 360px) {
+  /* длинные казахские слова помещаются в узкие карточки */
+  html[data-layout='implant'] .why__item { padding-inline: 14px; }
+  html[data-layout='implant'] .why__item h3 { font-size: 15px; letter-spacing: -0.02em; }
+}
+@media (min-width: 961px) and (max-width: 1180px) {
+  /* казахское меню — в одну строку: место даёт подпись у логотипа */
+  .logo--z3 .logo__word small { display: none; }
+  html[data-layout='implant'] .nav a { white-space: nowrap; }
 }

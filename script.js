@@ -89,6 +89,18 @@
           <p class="rate__src" data-i18n="rate.src">${ru('rate.src')}</p>
         </div>`);
     }
+    // значки технологий: КТ-сканер и микроскоп вместо сердца и листка
+    const whyIcons = document.querySelectorAll('.why__item svg');
+    if (whyIcons[0]) whyIcons[0].innerHTML = '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M12 7.5c-1.200-1-3.500-.9-3.900.9-.3 1.500.2 2.900.6 4.300.3 1.200.4 3.300 1.500 3.300s.9-2.500 1.800-2.500.7 2.500 1.800 2.500 1.200-2.100 1.500-3.300c.4-1.400.9-2.800.6-4.300-.4-1.800-2.700-1.900-3.900-.9Z"/>';
+    if (whyIcons[1]) whyIcons[1].innerHTML = '<path d="m9 3 4-1 2.500 8-4 1.200Z"/><path d="M16 6.500a7 7 0 0 1-1.500 12.500"/><path d="M5 21h14M12 21v-3M7 15h7"/>';
+    // цены и врачи пока условные — честно помечаем
+    ['services.lead', 'doctors.lead'].forEach((k) => {
+      const el = document.querySelector(`[data-i18n="${k}"]`);
+      if (el && CT.sample) el.insertAdjacentHTML('beforebegin', `<p class="sample-note"><span class="tag" data-i18n="sample">${ru('sample')}</span> <span data-i18n="${k}.s">${ru(k + '.s')}</span></p>`);
+    });
+    // нижняя панель на телефоне: ещё и звонок в выбранный филиал
+    const waBtn = document.getElementById('mbarWa');
+    if (waBtn && CT['aria.call']) waBtn.insertAdjacentHTML('beforebegin', `<a class="mbar__wa" id="mbarTel" href="#booking" data-i18n-aria="aria.call" aria-label="${ru('aria.call')}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg></a>`);
     // четвёртый шаг имплантации
     const steps = document.querySelector('.steps');
     if (steps) {
@@ -146,17 +158,6 @@
             </div>
           </div>` : ''}
         </div>
-      </div>
-    </section>`);
-    // два города — после врачей; карточки рисуются из листа «Филиалы» (renderCities)
-    document.getElementById('doctors').insertAdjacentHTML('afterend', `
-    <section class="section cities" id="cities">
-      <div class="container">
-        <div class="section__head reveal">
-          <h2 class="section__title" data-i18n="cities.t">${ru('cities.t')}</h2>
-          <p class="section__lead" data-i18n="cities.p">${ru('cities.p')}</p>
-        </div>
-        <ul class="cities__list" id="citiesList"></ul>
       </div>
     </section>`);
     // сноски, как на снимке у врача: линия от части зуба к подписи
@@ -675,29 +676,44 @@
     'ортодонтия': '<path d="M3 9c3-2 15-2 18 0M3 15c3 2 15 2 18 0"/><rect x="6" y="10" width="3" height="4" rx="1"/><rect x="10.5" y="10" width="3" height="4" rx="1"/><rect x="15" y="10" width="3" height="4" rx="1"/>',
     'детская': '<circle cx="12" cy="12" r="9"/><path d="M8.5 14a4 4 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/>'
   };
+  const openCats = new Set();   // что раскрыто на телефоне; сначала — только первая карточка
+  let cardsInit = false;
   const renderCards = () => {
     const list = cats().sort((a, b) => {
       const ia = FIRST.indexOf(a), ib = FIRST.indexOf(b);
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
     });
+    if (!cardsInit && list.length) { cardsInit = true; openCats.add(list[0]); }
     pricesEl.innerHTML = list.map((c, i) => {
       const items = data.services.filter((x) => x.cat === c);
       const paid = items.map((x) => x.price).filter((n) => n > 0);
-      const min = paid.length ? Math.min(...paid) : 0;
+      // у главной карточки — цена самой услуги, а не самой дешёвой добавки к ней
+      const min = !paid.length ? 0 : i === 0 ? paid[0] : Math.min(...paid);
       // последняя карточка добирает пустые места в ряду: на компьютере (3 колонки) и планшете (2)
       const last = i === list.length - 1 && i > 0;
       const sd = last ? [1, 3, 2][(list.length + 1) % 3] : 1, st = last && (list.length - 1) % 2 ? 2 : 1;
-      return `<article class="pcard${i === 0 ? ' pcard--main' : ''}${sd > 1 ? ' pcard--wide' : ''}${st > 1 ? ' pcard--wide-t' : ''}" style="--sd:${sd}">
+      return `<article class="pcard${i === 0 ? ' pcard--main' : ''}${sd > 1 ? ' pcard--wide' : ''}${st > 1 ? ' pcard--wide-t' : ''}${openCats.has(c) ? ' is-open' : ''}" style="--sd:${sd}">
         <header class="pcard__head">
           <svg class="icon pcard__icon" viewBox="0 0 24 24" aria-hidden="true">${CAT_ICON[c] || CAT_ICON['терапия']}</svg>
           <span class="pcard__num" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>
           <h3 class="pcard__title">${esc(catLabel(c))}</h3>
           ${min ? `<p class="pcard__from">${esc(d().from)} <b>${fmt(min)}</b></p>` : ''}
+          <button class="pcard__tog" type="button" data-cat="${esc(c)}" aria-expanded="${openCats.has(c)}" aria-controls="pc${i}" aria-label="${esc(catLabel(c))}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         </header>
-        <div class="pcard__list">${priceRows(items)}</div>
+        <div class="pcard__list" id="pc${i}">${priceRows(items)}</div>
       </article>`;
     }).join('');
   };
+
+  if (CARDS) pricesEl.addEventListener('click', (e) => {
+    const t = e.target.closest('.pcard__tog');
+    if (!t) return;
+    const card = t.closest('.pcard'), on = card.classList.toggle('is-open');
+    t.setAttribute('aria-expanded', String(on));
+    openCats[on ? 'add' : 'delete'](t.dataset.cat);
+    const box = card.querySelector('.pcard__list');
+    if (on && !reduceMotion && box.animate) box.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+  });
 
   const renderPrices = (animate = true) => {
     if (CARDS) {
@@ -918,7 +934,7 @@
   /* ---------- Акция ---------- */
   const promoEl = $('#promo');
   const renderPromo = () => {
-    const p = data.promos[0];
+    const p = CLIENT && CLIENT.promo === false ? null : data.promos[0];
     promoEl.hidden = !p;
     if (!p) return;
     $('#promoText').textContent = p[lang];
@@ -1546,6 +1562,8 @@
     mbarWa.href = `https://wa.me/${waNumber()}?text=${encodeURIComponent(hello)}`;
     const cWa = $('#cWa');
     if (cWa) cWa.href = mbarWa.href;
+    const tel = $('#mbarTel');
+    if (tel) { tel.hidden = !(branch && branch.phone); if (!tel.hidden) tel.href = 'tel:+' + branch.phone.replace(/\D/g, ''); }
   }
   const nearEnd = new Set();
   const updateMbar = () => {
@@ -2131,35 +2149,14 @@
     branch = all.find((b) => branch && b.id === branch.id) || all[0];
     const n = d().net;
     chipEl.textContent = cities.length > 1 ? n.many(all.length, cities.length) : n.one(all.length, cities[0][lang === 'kk' ? 'inKk' : 'inRu'] || '').trim();
+    netEl.classList.toggle('net--solo', CARDS && cities.length > 1 && cities.every((c) => c.branches.length === 1));
     const city = cities.find((c) => c.id === branch.city.id);
     netEl.innerHTML = `<p class="net__title" id="netTitle">${esc(n.title)}</p>
       ${cities.length > 1 ? `<div class="chips net__cities" role="radiogroup" aria-label="${esc(n.city)}">${cities.map((c) => `<label class="chip"><input type="radio" name="netCity" value="${c.id}"${c === city ? ' checked' : ''} /><span>${esc(c[lang])}</span></label>`).join('')}</div>` : ''}
       <div class="net__list" role="radiogroup" aria-labelledby="netTitle">${branchCards(city)}</div>`;
     fillBranch();
-    renderCities(cities);
     return true;
   };
-  /* ---------- Блок «Два города» (личная страница со своей структурой) ---------- */
-  const citiesEl = $('#citiesList');
-  function renderCities(cities) {
-    if (!citiesEl) return;
-    const go = CT['cities.go'] ? CT['cities.go'][lang === 'kk' ? 1 : 0] : '';
-    citiesEl.innerHTML = cities.map((c, i) => c.branches.map((b) => `
-      <li class="city">
-        <span class="city__num" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>
-        <h3 class="city__name">${esc(c[lang])}</h3>
-        <p class="city__addr">${esc(b.addr[lang])}</p>
-        <p class="city__hours">${esc(b.hours[lang])}</p>
-        ${b.phone ? `<a class="city__phone link" href="tel:+${b.phone.replace(/\D/g, '')}">${esc(b.phone)}</a>` : ''}
-        <a href="#booking" class="btn btn--primary city__go" data-branch="${esc(b.id)}">${esc(go)}</a>
-      </li>`).join('')).join('');
-  }
-  if (citiesEl) citiesEl.addEventListener('click', (e) => {
-    const a = e.target.closest('[data-branch]');
-    if (!a) return;
-    const b = netCities().flatMap((c) => c.branches).find((x) => x.id === a.dataset.branch);
-    if (b) { pickBranch(b); renderNet(true); }
-  });
   netEl.addEventListener('change', (e) => {
     const cities = netCities();
     if (e.target.name === 'netCity') {

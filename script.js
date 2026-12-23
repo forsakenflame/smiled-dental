@@ -93,14 +93,6 @@
     const whyIcons = document.querySelectorAll('.why__item svg');
     if (whyIcons[0]) whyIcons[0].innerHTML = '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M12 7.5c-1.200-1-3.500-.9-3.900.9-.3 1.500.2 2.900.6 4.300.3 1.200.4 3.300 1.500 3.300s.9-2.500 1.800-2.500.7 2.500 1.800 2.500 1.200-2.100 1.500-3.300c.4-1.400.9-2.800.6-4.300-.4-1.800-2.700-1.900-3.900-.9Z"/>';
     if (whyIcons[1]) whyIcons[1].innerHTML = '<path d="m9 3 4-1 2.500 8-4 1.200Z"/><path d="M16 6.500a7 7 0 0 1-1.500 12.500"/><path d="M5 21h14M12 21v-3M7 15h7"/>';
-    // цены и врачи пока условные — честно помечаем
-    ['services.lead', 'doctors.lead'].forEach((k) => {
-      const el = document.querySelector(`[data-i18n="${k}"]`);
-      if (el && CT.sample) el.insertAdjacentHTML('beforebegin', `<p class="sample-note"><span class="tag" data-i18n="sample">${ru('sample')}</span> <span data-i18n="${k}.s">${ru(k + '.s')}</span></p>`);
-    });
-    // нижняя панель на телефоне: ещё и звонок в выбранный филиал
-    const waBtn = document.getElementById('mbarWa');
-    if (waBtn && CT['aria.call']) waBtn.insertAdjacentHTML('beforebegin', `<a class="mbar__wa" id="mbarTel" href="#booking" data-i18n-aria="aria.call" aria-label="${ru('aria.call')}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg></a>`);
     // четвёртый шаг имплантации
     const steps = document.querySelector('.steps');
     if (steps) {
@@ -188,6 +180,16 @@
     if (promoSec) document.getElementById('services').before(promoSec);
   }
 
+  /* ---------- Общее для личных страниц ---------- */
+  // цены и врачи пока условные — честно помечаем
+  ['services.lead', 'doctors.lead'].forEach((k) => {
+    const el = document.querySelector(`[data-i18n="${k}"]`);
+    if (el && CT.sample) el.insertAdjacentHTML('beforebegin', `<p class="sample-note"><span class="tag" data-i18n="sample">${ru('sample')}</span> <span data-i18n="${k}.s">${ru(k + '.s')}</span></p>`);
+  });
+  // нижняя панель на телефоне: ещё и звонок в выбранный филиал
+  const waBtn = document.getElementById('mbarWa');
+  if (waBtn && CT['aria.call']) waBtn.insertAdjacentHTML('beforebegin', `<a class="mbar__wa" id="mbarTel" href="#booking" data-i18n-aria="aria.call" aria-label="${ru('aria.call')}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg></a>`);
+
   /* ---------- Своя структура «clinic» (NaviDent): как у сайтов клиник ----------
      О клинике с фото → направления → … → «до/после» → лицензия и сертификаты.
      Фото и документы — из листа «Галерея» (или clients.js → gallery). */
@@ -225,16 +227,23 @@
       </div>
     </section>`);
 
-    document.getElementById('visit').insertAdjacentHTML('afterend', `
-    <section class="section dirs" id="dirs" aria-labelledby="dirsTitle">
-      <div class="container">
-        <div class="section__head reveal">
-          <h2 class="section__title" id="dirsTitle" data-i18n="dirs.t">${T('dirs.t')}</h2>
-          <p class="section__lead" data-i18n="dirs.p">${T('dirs.p')}</p>
-        </div>
-        <ul class="dirs__list" id="dirsList"></ul>
-      </div>
-    </section>`);
+    // цены: слева направления со значками (на телефоне — лента кнопок), справа карточка с ценами выбранного
+    const tabs = document.getElementById('tabs');
+    tabs.insertAdjacentHTML('beforebegin', `
+        <div class="svc reveal">
+          <ul class="dirs__list" id="dirsList"></ul>
+          <div class="svc__main"><div class="svc__card"><div class="svc__head" id="svcHead"></div></div></div>
+        </div>`);
+    const svcMain = document.querySelector('.svc__main'), svcCard = document.querySelector('.svc__card');
+    tabs.classList.remove('reveal');
+    svcMain.prepend(tabs);
+    svcCard.append(document.getElementById('prices'));
+    svcMain.append(document.getElementById('pricesNote'));
+
+    // акция: пометка «Пример» и кнопка записи
+    const promoCard = document.querySelector('.promo__card');
+    promoCard.querySelector('.promo__text').insertAdjacentHTML('afterbegin', `<span class="tag promo__tag" data-i18n="sample">${T('sample')}</span>`);
+    promoCard.insertAdjacentHTML('beforeend', `<a href="#booking" class="btn btn--primary promo__go" data-i18n="cta">Записаться</a>`);
 
     document.getElementById('doctors').insertAdjacentHTML('afterend', `
     <section class="section works" id="works" aria-labelledby="worksTitle" hidden>
@@ -613,9 +622,9 @@
       try { if (!CFG.local) cached = localStorage.getItem('smiled:' + key); } catch (e) {}
       if (text === cached || !load(key, text)) return;
       try { if (!CFG.local) localStorage.setItem('smiled:' + key, text); } catch (e) {}
-      if (key === 'services') { renderTabs(); renderPrices(false); lockPricesHeight(); renderSelect(); }
+      if (key === 'services') { renderTabs(); renderPrices(false); lockPricesHeight(); renderSelect(); renderDirs(); }
       if (key === 'doctors') renderDoctors(false);
-      if (key === 'promos') renderPromo();
+      if (key === 'promos') { renderPromo(); renderPrices(false); lockPricesHeight(); }
       if (key === 'branches') { renderNet(true); renderDoctors(false); }
       if (key === 'gallery') renderGallery();
     }).catch(() => { /* нет сети или таблица недоступна — остаёмся на текущих данных */ });
@@ -654,10 +663,14 @@
     if (!animate || reduceMotion) { void clip.offsetWidth; clip.style.transition = ''; }
   };
 
+  // идёт акция «Бесплатная консультация» — в ценах консультация тоже бесплатная, старая цена зачёркнута
+  const byPromo = (s) => !!CT['price.promo'] && s.price > 0 && /^консультац/i.test(s.ru) && !!data.promos[0] && /бесплатн\S*\s+консультац/i.test(data.promos[0].ru);
   const priceRows = (items) => items.map((s, i) => {
     const inst = CFG.installment || {};
     const monthly = inst.months > 0 && s.price >= (inst.minPrice || 0) ? Math.ceil(s.price / inst.months / 100) * 100 : 0;
-    const val = s.price === 0
+    const val = byPromo(s)
+      ? `<span class="price__sum"><span class="price__val is-free">${esc(d().free)}</span><span class="price__month"><s>${fmt(s.price)}</s> ${esc(tx('price.promo'))}</span></span>`
+      : s.price === 0
       ? `<span class="price__val is-free">${esc(d().free)}</span>`
       : `<span class="price__sum"><span class="price__val"><small>${esc(d().from)}</small>${fmt(s.price)}</span>${monthly ? `<span class="price__month">${esc(d().perMonth(fmt(monthly)))}</span>` : ''}</span>`;
     return `<button class="price" type="button" data-id="${s.id}" style="--i:${i}" aria-label="${esc(s[lang])} — ${esc(d().book)}">
@@ -715,6 +728,16 @@
     if (on && !reduceMotion && box.animate) box.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
   });
 
+  // clinic: шапка карточки цен — значок, название и что входит в направление
+  const svcHead = $('#svcHead');
+  const renderSvcHead = (animate) => {
+    if (!svcHead || !activeCat) return;
+    const text = tx('dir.' + activeCat);
+    svcHead.innerHTML = `<span class="dir__icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${CAT_ICON[activeCat] || CAT_ICON['терапия']}</svg></span>
+      <div><h3 class="svc__title">${esc(catLabel(activeCat))}</h3>${text ? `<p class="svc__text">${esc(text)}</p>` : ''}</div>`;
+    if (animate && !reduceMotion && svcHead.animate) svcHead.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 360, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+  };
+
   const renderPrices = (animate = true) => {
     if (CARDS) {
       tabsEl.hidden = true;
@@ -727,6 +750,7 @@
       return;
     }
     const items = data.services.filter((s) => s.cat === activeCat);
+    renderSvcHead(animate);
     pricesEl.classList.toggle('no-anim', !animate);
     pricesEl.innerHTML = items.length ? priceRows(items) : `<p class="prices__empty">${esc(d().empty)}</p>`;
     // пояснение про рассрочку всегда занимает своё место, только гаснет — чтобы ниже ничего не прыгало
@@ -771,6 +795,7 @@
       t.tabIndex = on ? 0 : -1;
     });
     moveTabClip(true);
+    markDirs();
     if (reduceMotion) { renderPrices(false); return; }
     // старые строки уезжают в сторону и гаснут, новые приходят с другой стороны
     pricesEl.style.setProperty('--dir', dir);
@@ -1022,7 +1047,7 @@
   };
   const SMILES = {
     1: { a: { shade: '#e4cf96', neck: '#c9a75e', stains: true }, b: {} },
-    2: { a: { missing: 5 }, b: {} },
+    2: { a: { missing: 2 }, b: {} },   // слева от середины — в половине «до»
     3: { a: { chips: { 3: 10, 4: 6 }, shade: '#efe4c8', neck: '#d8c08c', gap: true }, b: {} },
     4: { a: { crooked: true }, b: {} }
   };
@@ -1255,28 +1280,21 @@
     aboutTrack.addEventListener('pointercancel', () => { sx = null; });
   }
 
-  /* ---------- Направления: из категорий цен; нажатие открывает цены этой категории ---------- */
+  /* ---------- Направления (clinic): кнопки слева от цен, на компьютере вместо ленты вкладок ---------- */
   const dirsEl = $('#dirsList');
-  let dirsShown = false;
-  const renderDirs = () => {
+  function markDirs() {
+    if (dirsEl) dirsEl.querySelectorAll('.dir__btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cat === activeCat)));
+  }
+  function renderDirs() {
     if (!dirsEl) return;
-    const list = cats();
-    dirsEl.innerHTML = list.map((c) => `<li class="dir${dirsShown ? '' : ' reveal'}"><button class="dir__btn" type="button" data-cat="${esc(c)}">
+    dirsEl.innerHTML = cats().map((c) => `<li class="dir"><button class="dir__btn" type="button" data-cat="${esc(c)}" aria-pressed="false">
       <span class="dir__icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${CAT_ICON[c] || CAT_ICON['терапия']}</svg></span>
-      <span class="dir__title">${esc(catLabel(c))}</span>
-      ${tx('dir.' + c) ? `<span class="dir__text">${esc(tx('dir.' + c))}</span>` : ''}
-      <span class="dir__go">${esc(tx('dirs.go'))}${arrow}</span></button></li>`).join('');
-    if (!dirsShown) { observeReveal(dirsEl); dirsShown = true; }
-  };
+      <span class="dir__title">${esc(catLabel(c))}</span>${arrow}</button></li>`).join('');
+    markDirs();
+  }
   if (dirsEl) dirsEl.addEventListener('click', (e) => {
     const b = e.target.closest('.dir__btn');
-    if (!b) return;
-    if (!CARDS) {
-      switchCat(b.dataset.cat);
-      const t = tabsEl.querySelector(`.tab[data-cat="${CSS.escape(b.dataset.cat)}"]`);
-      if (t) centerTab(t);
-    }
-    scrollToId('services');
+    if (b) switchCat(b.dataset.cat);
   });
 
   /* ---------- До / после: ползунок ---------- */
@@ -1536,8 +1554,10 @@
     const url = `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
 
     submitBtn.classList.add('is-loading');
-    const win = window.open(url, '_blank', 'noopener');
-    if (!win) window.location.href = url; // если браузер не дал открыть новую вкладку
+    // без 'noopener': с ним браузер всегда отвечает «null», и WhatsApp открывался второй раз поверх сайта
+    const win = window.open(url, '_blank');
+    if (win) win.opener = null;
+    else window.location.href = url; // если браузер не дал открыть новую вкладку
     setTimeout(() => { submitBtn.classList.remove('is-loading'); form.classList.add('is-sent'); }, 350);
   });
   $('#formReset').addEventListener('click', () => {

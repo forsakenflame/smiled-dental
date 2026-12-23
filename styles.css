@@ -2446,43 +2446,68 @@ html[data-look='night'] .doctor__place { margin: 8px 12px 0; }
 .checks li.reveal .checks__icon path { stroke-dashoffset: 16; }
 .checks li.reveal.is-visible .checks__icon path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.6s var(--ease) calc(var(--rd, 0s) + 0.3s); }
 
-/* ---------- Направления ---------- */
-.dirs { background: var(--surface); }
-.dirs__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+/* ---------- Направления и цены вместе (clinic) ----------
+   Компьютер: слева кнопки направлений, справа карточка с ценами. До 960px — лента вкладок над карточкой. */
+.svc { position: relative; }
+.svc__main { position: relative; min-width: 0; }
+.svc__card { border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow); padding: 8px clamp(8px, 1.4vw, 16px); }
+.svc__card .prices { padding: 0; border-radius: 0; background: none; box-shadow: none; overflow: hidden; }
+.svc__head { display: flex; align-items: center; gap: 14px; padding: 16px clamp(12px, 1.6vw, 20px) 18px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.svc__title { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; }
+.svc__text { margin-top: 2px; font-size: 15px; line-height: 1.45; color: var(--ink-soft); }
+.dirs__list { display: grid; gap: 8px; align-content: start; }
 .dir__btn {
-  position: relative;
-  width: 100%; height: 100%;
-  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr auto; column-gap: 16px;
-  padding: 22px 22px 20px;
+  width: 100%;
+  min-height: 64px;
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px;
+  padding: 8px 18px 8px 10px;
   text-align: left;
-  border-radius: var(--r);
-  background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--line);
-  transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease), background-color 0.35s var(--ease);
+  border-radius: 18px;
+  color: var(--ink);
+  transition: transform 0.2s var(--ease), background-color 0.3s var(--ease), color 0.3s var(--ease);
 }
 .dir__icon {
-  grid-row: 1 / 3;
-  width: 52px; height: 52px;
+  flex: none;
+  width: 48px; height: 48px;
   display: grid; place-items: center;
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--accent-soft);
   color: var(--accent);
-  transition: background-color 0.35s var(--ease), color 0.35s var(--ease), transform 0.5s var(--ease);
+  transition: background-color 0.3s var(--ease), color 0.3s var(--ease);
 }
-.dir__icon .icon { width: 26px; height: 26px; }
-.dir__title { font-size: 19px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; align-self: end; }
-.dir__text { margin-top: 4px; font-size: 15px; line-height: 1.45; color: var(--ink-soft); }
-.dir__go {
-  grid-column: 2; margin-top: 14px;
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: 14px; font-weight: 600; color: var(--accent);
-}
-.dir__go .icon { width: 16px; height: 16px; transition: transform 0.35s var(--ease); }
+.dir__icon .icon { width: 24px; height: 24px; }
+.dir__title { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; }
+.dir__btn > .icon { width: 18px; height: 18px; opacity: 0; transform: translateX(-6px); transition: opacity 0.25s var(--ease), transform 0.35s var(--ease); }
+.dir__btn[aria-pressed='true'] { background: var(--accent); color: #fff; }
+.dir__btn[aria-pressed='true'] .dir__icon { background: rgba(255, 255, 255, 0.16); color: #fff; }
+.dir__btn[aria-pressed='true'] > .icon { opacity: 1; transform: none; }
 .dir__btn:active { transform: scale(0.98); }
 @media (hover: hover) {
-  .dir__btn:hover { transform: translateY(-4px); background: var(--surface); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent), var(--shadow); }
-  .dir__btn:hover .dir__icon { background: var(--accent); color: #fff; transform: rotate(-6deg) scale(1.04); }
-  .dir__btn:hover .dir__go .icon { transform: translateX(4px); }
+  .dir__btn[aria-pressed='false']:hover { background: var(--accent-soft); }
+  .dir__btn[aria-pressed='false']:hover > .icon { opacity: 0.7; transform: none; color: var(--accent); }
+}
+@media (min-width: 961px) {
+  .svc { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: clamp(20px, 2.6vw, 36px); }
+  .svc .tabs { display: none; }
+  .svc__card { height: 100%; }
+  .svc__head .dir__icon { display: none; }
+  .svc__card .price { min-height: 72px; }
+}
+@media (max-width: 960px) {
+  .svc .dirs__list { display: none; }
+}
+.svc .prices__note { padding-inline: calc(clamp(8px, 1.4vw, 16px) + clamp(12px, 1.6vw, 20px)); }
+.price__month s { color: var(--ink-soft); margin-right: 3px; }
+/* акция: пометка «Пример» и кнопка записи */
+.promo__tag { margin: 0 0 8px; }
+.promo__go { flex: none; }
+/* крупнее для пальца */
+html[data-layout='clinic'] .lang__btn { min-width: 44px; min-height: 44px; }
+html[data-layout='clinic'] .slides__dots { right: 4px; bottom: 6px; gap: 0; }
+html[data-layout='clinic'] .slides__dots button { width: 44px; height: 44px; }
+@media (max-width: 700px) {
+  .promo__go { flex: 1 1 100%; }
+  html[data-layout='clinic'] .slides__cap { top: 14px; bottom: auto; }  /* внизу место для крупных точек */
 }
 
 /* ---------- До / после ---------- */
@@ -2619,19 +2644,10 @@ html.lb-lock body { padding-right: var(--sbw, 0px); }
 @media (max-width: 960px) {
   .about__inner { grid-template-columns: minmax(0, 1fr); }
   .about__media { order: 2; }
-  .dirs__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .docs__inner { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 700px) {
   .works__list { grid-template-columns: minmax(0, 1fr); }
-  .dirs__list { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .dir__btn { padding: 16px; grid-template-rows: auto auto; align-items: center; }
-  .dir__icon { width: 46px; height: 46px; border-radius: 14px; }
-  .dir__go { display: none; }
-  .dir__btn::after { content: ''; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-top: 2px solid var(--accent); border-right: 2px solid var(--accent); transform: rotate(45deg); }
-  .dir__btn { padding-right: 40px; }
-  .dir__title { font-size: 17px; }
-  .dir__text { font-size: 14px; }
   .lb__nav { display: none; }
   .lb__stage { padding-inline: 0; }
   .docs__list { gap: 10px; }

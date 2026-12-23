@@ -7,7 +7,14 @@
 window.SMILED_CLIENTS = {
   navident: {
     name: 'NaviDent',
-    wordmark: 'Navi<b>Dent</b>',
+    // настоящий логотип клиники — из их карточки в 2ГИС, вырезан на прозрачный фон
+    // (как вырезать заново: dental-tools/tooth3d/logo-cut.html)
+    logo: {
+      mark: 'img/navident-mark.webp?v=1', markSize: [300, 182],
+      word: 'img/navident-word.webp?v=1', wordSize: [380, 84],
+      full: 'img/navident-logo.webp?v=1', fullSize: [640, 578],
+      icon: 'img/navident-icon.png?v=1'
+    },
     color: '#0c549c',
     theme: 'mint',
     // своя структура по образцу сайтов клиник (13.12.2026): «О клинике» с фото, направления,

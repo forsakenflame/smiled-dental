@@ -1638,13 +1638,20 @@
   const markOf = (stroke) => (CLIENT && CLIENT.mark === 'z3' ? Z3_MARK(stroke) : CLIENT_MARK(stroke));
   const clientMarkSVG = (cls, stroke = CLIENT && CLIENT.mark === 'z3' ? 'currentColor' : 'var(--accent)') => `<svg class="${cls}" viewBox="0 0 210 210" aria-hidden="true">${markOf(stroke)}</svg>`;
   function applyClientBrand(accent) {
-    brandEls.forEach((el) => { el.innerHTML = CLIENT.wordmark || esc(CLIENT.name); });
+    const L = CLIENT.logo;                               // настоящий логотип клиники картинками: знак, слово, целиком
+    brandEls.forEach((el) => { el.innerHTML = L ? `<img src="${L.word}" width="${L.wordSize[0]}" height="${L.wordSize[1]}" alt="">` : CLIENT.wordmark || esc(CLIENT.name); });
     document.querySelectorAll('.logo').forEach((el) => {
       el.classList.remove('logo--custom'); el.classList.add('logo--client');
       const old = el.querySelector('.logo__mark');
-      if (old && !old.classList.contains('logo__mark--client')) old.outerHTML = clientMarkSVG('logo__mark logo__mark--client');
+      if (old && !old.classList.contains('logo__mark--client')) old.outerHTML = L ? `<img class="logo__mark logo__mark--client" src="${L.mark}" width="${L.markSize[0]}" height="${L.markSize[1]}" alt="">` : clientMarkSVG('logo__mark logo__mark--client');
+      if (L) {
+        el.classList.add('logo--img');
+        // в подвале места много — логотип целиком, как в 2ГИС
+        if (el.closest('.footer') && !el.querySelector('.logo__full')) el.innerHTML = `<img class="logo__full" src="${L.full}" width="${L.fullSize[0]}" height="${L.fullSize[1]}" loading="lazy" alt="">`;
+      }
     });
-    favicon.href = 'data:image/svg+xml,' + encodeURIComponent(CLIENT.mark === 'z3'
+    if (L) { favicon.type = 'image/png'; favicon.href = L.icon; }
+    else favicon.href = 'data:image/svg+xml,' + encodeURIComponent(CLIENT.mark === 'z3'
       ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 210"><rect width="210" height="210" rx="52" fill="${accent}"/>${Z3_MARK('#fff')}</svg>`
       : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 210">${CLIENT_MARK(accent)}</svg>`);
     if (CLIENT.mark) document.querySelectorAll('.logo').forEach((el) => el.classList.add('logo--' + CLIENT.mark));
@@ -2251,84 +2258,30 @@
      Тянешь вбок — крутится, отпускаешь — докручивается по инерции и
      встаёт лицом вперёд. Просто нажать — делает оборот. */
   const toothEl = $('.tooth');
-  // личная страница NaviDent: вокруг зуба — лента, как на логотипе клиники: широкая, блестящая, с острыми концами,
-  // обхватывает зуб спереди и уходит за него; у левого края две тонкие линии-«эхо».
-  // Лента — плоское кольцо в наклоне: внешний край и внутренний — два эллипса, между ними заливка.
-  let ribUid = 0;
-  const RIB_FROM = -46, RIB_TO = 238;   // где концы ленты, градусы: 0 — справа, 90 — спереди, 180 — слева
-  const ribbonSVG = (cls, o = {}) => {
-    const id = 'rib' + (++ribUid);
-    const parts = { rx: 142, ry: 47, w: 21, tilt: -12, x: 200, y: 177, half: 'all', ...o };
-    return { parts, html: `<svg class="tooth__ribbon ${cls}" viewBox="0 0 400 400" aria-hidden="true"><defs>
-      <linearGradient id="${id}b" gradientUnits="userSpaceOnUse" x1="${-parts.rx}" x2="${parts.rx}" y1="0" y2="0"><stop offset="0" class="rib-navy"/><stop offset=".22" class="rib-deep"/><stop offset=".46" class="rib-base"/><stop offset=".64" class="rib-sky"/><stop offset=".82" class="rib-base"/><stop offset="1" class="rib-deep"/></linearGradient>
-      <linearGradient id="${id}g" class="rib-glare" gradientUnits="userSpaceOnUse" x1="-46" x2="46" y1="0" y2="0"><stop offset="0" stop-color="#d3f0ff" stop-opacity="0"/><stop offset=".5" stop-color="#d3f0ff" stop-opacity=".6"/><stop offset="1" stop-color="#d3f0ff" stop-opacity="0"/></linearGradient></defs>
-      <g transform="translate(${parts.x} ${parts.y}) rotate(${parts.tilt})"><path class="rib-echo" fill="url(#${id}b)"/><path class="rib-body" fill="url(#${id}b)"/><path class="rib-shine" fill="url(#${id}g)"/><path class="rib-edge"/></g></svg>` };
-  };
-  // форма куска ленты: from…to — углы, a…b — какая доля ширины (0 — внешний край, 1 — внутренний)
-  // передняя половина обрезана ровно по сгибу, задняя чуть заходит под неё — на стыке ни щели, ни чёрточки
-  const ribbonPath = (p, phase, from, to, a, b, half) => {
-    const N = 120, out = [], inn = [];
-    let d = '', pu = 0, pg = 0;
-    const flush = () => { if (out.length > 1) d += 'M' + out.join('L') + 'L' + inn.reverse().join('L') + 'Z'; out.length = 0; inn.length = 0; };
-    const ang = (u) => (from + (to - from) * u + phase) * Math.PI / 180;
-    const inside = (u) => { const sn = Math.sin(ang(u)); return half === 'front' ? sn : half === 'back' ? 0.03 - sn : 1; };
-    const add = (u) => {
-      const c = Math.cos(ang(u)), sn = Math.sin(ang(u));
-      const w = p.w * Math.pow(Math.max(0, Math.sin(Math.PI * u)), 0.72) * (0.84 + 0.16 * sn);   // к концам сходит на нет, спереди чуть шире
-      const pt = (k) => `${((p.rx - w * k) * c).toFixed(2)} ${((p.ry - w * k) * sn).toFixed(2)}`;
-      out.push(pt(a)); inn.push(pt(b));
+  // личная страница NaviDent: реалистичный зуб с лентой, как на логотипе клиники (tooth-real.js).
+  // Файл и модель грузятся только здесь; пока грузятся — запоминаем команды, не вышло — ставим готовую картинку.
+  const REAL = !!CLIENT && !NIGHT;
+  const realTooth = (canvas) => {
+    let real = null, last = null;
+    const fail = () => {
+      if (!canvas.isConnected) return;
+      const img = Object.assign(new Image(), { src: 'img/navident-tooth.webp?v=1', alt: '', className: 'tooth__canvas tooth__canvas--real is-on', draggable: false });
+      canvas.replaceWith(img); real = null;
     };
-    for (let i = 0; i <= N; i++) {
-      const u = i / N, g = inside(u);
-      // лента перешла за зуб или вышла из-за него — ставим точку ровно на границе
-      if (i && (g >= 0) !== (pg >= 0)) { add(pu + (u - pu) * pg / (pg - g)); if (g < 0) flush(); }
-      if (g >= 0) add(u);
-      pu = u; pg = g;
-    }
-    flush();
-    return d;
-  };
-  const paintRibbon = (svg, p, phase) => {
-    const set = (sel, d) => svg.querySelector(sel).setAttribute('d', d);
-    set('.rib-body', ribbonPath(p, phase, RIB_FROM, RIB_TO, 0, 1, p.half));
-    set('.rib-shine', ribbonPath(p, phase, RIB_FROM, RIB_TO, 0, 1, p.half));
-    set('.rib-edge', ribbonPath(p, phase, RIB_FROM + 30, RIB_TO - 40, 0.72, 0.86, p.half));
-    const thin = { ...p, w: p.w * 0.16 };
-    set('.rib-echo', ribbonPath({ ...thin, rx: p.rx - p.w * 1.35, ry: p.ry - p.w * 1.2 }, phase, 118, 226, 0, 1, p.half)
-      + ribbonPath({ ...thin, rx: p.rx + p.w * 0.1, ry: p.ry + p.w * 0.42 }, phase, 100, 152, 0, 1, p.half));
-  };
-  let ribbon = null;   // { nudge(градусы), settle() } — лента поворачивается вместе с зубом
-  const startRibbon = (list) => {
-    let phase = 0, turn = null, tick = 0, seen = true, nextTurn = 0, held = false;
-    const glares = list.map((l) => l.svg.querySelector('.rib-glare'));
-    const paint = () => list.forEach((l) => paintRibbon(l.svg, l.parts, phase));
-    paint();
-    if (reduceMotion) { ribbon = { nudge() {}, settle() {} }; return; }
-    const io = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-    const go = (to, ms) => { turn = { from: phase, to, t0: performance.now(), ms }; };
-    const loop = (now) => {
-      tick = 0;
-      if (!seen) return;
-      if (!turn && !held && now > nextTurn) go(-360, 3400);
-      if (turn) {
-        const t = Math.min(1, (now - turn.t0) / turn.ms);
-        phase = turn.from + (turn.to - turn.from) * io(t);
-        if (t >= 1) { phase = 0; turn = null; nextTurn = now + 6500; }
-        paint();
-      }
-      // блик пробегает по ленте слева направо
-      const g = ((now % 4600) / 4600) * 520 - 260;
-      glares.forEach((el) => el.setAttribute('gradientTransform', `translate(${g.toFixed(1)} 0) rotate(20)`));
-      tick = requestAnimationFrame(loop);
+    const js = Object.assign(document.createElement('script'), { src: 'tooth-real.js?v=1' });
+    js.onerror = fail;
+    js.onload = () => {
+      try { real = window.makeRealTooth(canvas, { url: 'img/molar.bin?v=1', still: reduceMotion }); } catch (err) { real = null; }
+      if (!real) return fail();
+      if (last) real.draw(...last);
+      real.ready.then(() => canvas.classList.add('is-on')).catch(fail);
     };
-    const wake = () => { if (seen && !tick) tick = requestAnimationFrame(loop); };
-    nextTurn = performance.now() + 2600;   // первый оборот — вместе с зубом, сразу после заставки
-    new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; wake(); }).observe(toothEl);
-    wake();
-    ribbon = {
-      nudge(deg) { held = true; turn = null; phase -= deg; paint(); },
-      // отпустили — лента доезжает до своего места, как на логотипе
-      settle() { held = false; phase %= 360; go(phase > 0 ? 0 : -360, 1800); }
+    document.head.appendChild(js);
+    return {
+      draw(...v) { last = v; if (real) real.draw(...v); },
+      resize() { if (real) real.resize(); },
+      nudge(deg) { if (real) real.nudge(deg); },
+      settle() { if (real) real.settle(); }
     };
   };
   if (CLIENT && toothEl && NIGHT) {
@@ -2339,16 +2292,11 @@
       <span class="xr__tag">3D · КТ</span>`);
   } else if (CLIENT && toothEl) {
     toothEl.classList.add('tooth--client');
-    // дальняя половина — за зубом, ближняя — поверх него
-    const back = ribbonSVG('tooth__ribbon--back', { half: 'back' }), front = ribbonSVG('tooth__ribbon--front', { half: 'front' });
-    $('.tooth__float').insertAdjacentHTML('beforebegin', back.html);
-    $('.tooth__float').insertAdjacentHTML('afterend', front.html);
-    startRibbon([{ svg: $('.tooth__ribbon--back'), parts: back.parts }, { svg: $('.tooth__ribbon--front'), parts: front.parts }]);
   }
   const spinEl = $('#toothSpin');
   if (toothEl && spinEl) {
     const canvas = document.createElement('canvas');
-    canvas.className = 'tooth__canvas';
+    canvas.className = REAL ? 'tooth__canvas tooth__canvas--real' : 'tooth__canvas';
     let tooth3d = null;
     spinEl.appendChild(canvas);
     // тёмный облик: зуб-«рентген», линия луча идёт вместе с подсветкой внутри зуба
@@ -2366,7 +2314,8 @@
       beamEl.style.transform = `translate3d(0, ${(-y * 0.68 * spinW).toFixed(1)}px, 0)`;
       beamEl.style.opacity = a.toFixed(3);
     };
-    try { tooth3d = window.makeTooth ? window.makeTooth(canvas, spinEl.dataset.d, { relief: CLIENT ? 1 : 0, xray: NIGHT, still: reduceMotion, onScan: NIGHT ? onScan : null,
+    if (REAL) tooth3d = realTooth(canvas);
+    else try { tooth3d = window.makeTooth ? window.makeTooth(canvas, spinEl.dataset.d, { relief: CLIENT ? 1 : 0, xray: NIGHT, still: reduceMotion, onScan: NIGHT ? onScan : null,
       onReveal: () => toothEl.classList.add('is-scanned'), wait: NIGHT }) : null; } catch (err) {}
     // сканирование зуба начинаем, когда уйдёт заставка (или сразу, если её нет)
     if (tooth3d && tooth3d.start) {
@@ -2409,7 +2358,7 @@
     }
 
     // в покое зуб чуть повёрнут — так видно объём
-    const REST_X = 5, REST_Y = -20;
+    const REST_X = REAL ? 12 : 5, REST_Y = REAL ? -16 : -20, HALF = REAL ? 360 : 180;   // у настоящего моляра спереди и сзади разные бугорки
     let ry = 0, rx = 0, vy = 0, drag = null, raf = 0, last = 0;
     const render = () => {
       if (tooth3d) tooth3d.draw(rx + REST_X, ry + REST_Y, accentRgb);
@@ -2426,7 +2375,7 @@
       rx *= Math.pow(0.88, f);
       if (Math.abs(vy) < 0.35) {
         // встаём лицом вперёд (зуб симметричный — подходит и 0°, и 180°)
-        const target = Math.round(ry / 180) * 180;
+        const target = Math.round(ry / HALF) * HALF;
         vy = 0;
         ry += (target - ry) * (1 - Math.pow(0.91, f));
         if (Math.abs(target - ry) < 0.05 && Math.abs(rx) < 0.05) { ry = target % 360; rx = 0; render(); return; }
@@ -2449,7 +2398,7 @@
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       const dt = Math.max(1, now - drag.t);
       ry += dx * 0.55;
-      if (ribbon) ribbon.nudge(dx * 0.55);
+      if (REAL) tooth3d.nudge(dx * 0.55);
       if (!drag.touch) rx = Math.max(-22, Math.min(22, rx - dy * 0.3));
       vy = vy * 0.6 + (dx * 0.55 / dt) * 16 * 0.4;   // сглаженная скорость для инерции
       drag.moved += Math.abs(dx) + Math.abs(dy);
@@ -2462,7 +2411,7 @@
       drag = null;
       toothEl.classList.remove('is-grabbing');
       kick(tap ? 16 : Math.max(-40, Math.min(40, vy)));
-      if (ribbon) ribbon.settle();
+      if (REAL) tooth3d.settle();
     };
     spinEl.addEventListener('pointerup', release);
     spinEl.addEventListener('pointercancel', release);   // браузер забрал жест под прокрутку
@@ -2510,15 +2459,14 @@
     const intro = document.createElement('div');
     intro.className = 'intro';
     intro.setAttribute('aria-hidden', 'true');
-    const introRib = NIGHT ? null : ribbonSVG('intro__ribbon', { rx: 190, ry: 78, w: 13, tilt: -5, y: 200 });
-    intro.innerHTML = `${NIGHT ? '<span class="intro__scan"></span>' : `<div class="intro__orbits">${introRib.html}</div>`}
+    if (CLIENT.logo) return introLogo(intro, hLogo);
+    intro.innerHTML = `${NIGHT ? '<span class="intro__scan"></span>' : ''}
       <div class="${hLogo.className} intro__logo">${hLogo.innerHTML}</div>`;
     if (NIGHT) intro.classList.add('intro--night');
-    if (introRib) paintRibbon(intro.querySelector('.intro__ribbon'), introRib.parts, 0);
     body.appendChild(intro);
     body.classList.add('is-intro');
     const E = 'cubic-bezier(0.23, 1, 0.32, 1)', IO = 'cubic-bezier(0.65, 0, 0.35, 1)';
-    const logo = intro.querySelector('.intro__logo'), orbits = intro.querySelector('.intro__orbits');
+    const logo = intro.querySelector('.intro__logo');
     // буквы названия — по одной
     const word = logo.querySelector('.logo__word'), letters = [];
     if (word) {
@@ -2542,7 +2490,7 @@
     setTimeout(finish, 2700);   // запасной таймер: сайт не зависнет на заставке
     intro.addEventListener('pointerdown', finish);
 
-    // 1) знак прорисовывается линией, потом заливается; буквы поднимаются по одной; орбиты раскрываются
+    // 1) знак прорисовывается линией, потом заливается; буквы поднимаются по одной
     logo.animate([{ transform: `scale(${k * 0.94})` }, { transform: `scale(${k})` }], { duration: 1100, easing: E, fill: 'both' });
     logo.querySelectorAll('.logo__mark path').forEach((p, i) => {
       p.setAttribute('pathLength', '1');
@@ -2550,12 +2498,11 @@
       if (i === 0) p.animate([{ fillOpacity: 0 }, { fillOpacity: 1 }], { duration: 500, delay: 450, fill: 'both' });
     });
     letters.forEach((ch, i) => ch.animate([{ opacity: 0, transform: 'translateY(0.35em)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 260 + i * 38, easing: E, fill: 'both' }));
-    if (orbits) orbits.animate([{ opacity: 0, transform: 'scale(0.82) rotate(-8deg)' }, { opacity: 1, transform: 'none' }], { duration: 1000, delay: 120, easing: E, fill: 'both' });
     // тёмный облик: луч сканера один раз проходит по экрану сверху вниз
     const scan = intro.querySelector('.intro__scan');
     if (scan) scan.animate([{ transform: 'translateY(-12vh)', opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { transform: 'translateY(104vh)', opacity: 0 }], { duration: 1250, delay: 80, easing: 'cubic-bezier(0.45, 0, 0.25, 1)', fill: 'both' });
 
-    // 2) перелёт: логотип — в шапку, орбиты — вокруг зуба на первом экране
+    // 2) перелёт: логотип — в шапку
     setTimeout(() => {
       if (done) return;
       intro.classList.add('is-flying');
@@ -2565,12 +2512,40 @@
       };
       const [lx, ly] = shift(logo, hLogo);
       logo.animate([{ transform: `scale(${k})` }, { transform: `translate(${lx}px, ${ly}px) scale(1)` }], { duration: 850, easing: IO, fill: 'forwards' });
-      const target = $('.tooth__ribbon--back');
-      if (target && orbits) {
-        const [ox, oy, os] = shift(orbits, target);
-        orbits.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: `translate(${ox}px, ${oy}px) scale(${os})`, opacity: 0 }], { duration: 900, easing: IO, fill: 'forwards' });
-      }
       setTimeout(finish, 880);
     }, 1150);
+  }
+  // заставка с настоящим логотипом: появляется целиком, как в 2ГИС, и улетает в шапку
+  function introLogo(intro, hLogo) {
+    const L = CLIENT.logo, IO = 'cubic-bezier(0.65, 0, 0.35, 1)';
+    intro.innerHTML = `<img class="intro__full" src="${L.full}" width="${L.fullSize[0]}" height="${L.fullSize[1]}" alt="">`;
+    body.appendChild(intro);
+    body.classList.add('is-intro');
+    const img = intro.firstElementChild;
+    let done = false;
+    const finish = () => {
+      if (done) return; done = true;
+      body.classList.remove('is-intro', 'is-land');
+      document.dispatchEvent(new Event('intro:done'));
+      intro.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }).onfinish = () => intro.remove();
+    };
+    setTimeout(finish, 2700);   // запасной таймер: сайт не зависнет на заставке
+    intro.addEventListener('pointerdown', finish);
+    const start = () => {
+      if (done) return;
+      img.animate([{ opacity: 0, transform: 'translateY(14px) scale(0.94)' }, { opacity: 1, transform: 'none' }], { duration: 800, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'both' });
+      setTimeout(() => {
+        if (done) return;
+        intro.classList.add('is-flying');
+        body.classList.add('is-land');
+        // знак на большом логотипе занимает верхние 62% — подводим его ровно к знаку в шапке
+        const a = img.getBoundingClientRect(), b = hLogo.querySelector('.logo__mark').getBoundingClientRect(), k = b.width / (a.width * 0.928);
+        const x = b.left + b.width / 2 - (a.left + a.width / 2), y = b.top + b.height / 2 - (a.top + a.height * 0.311);
+        img.style.transformOrigin = '50% 31.1%';
+        img.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.55 }, { transform: `translate(${x}px, ${y}px) scale(${k})`, opacity: 0 }], { duration: 850, easing: IO, fill: 'forwards' });
+        setTimeout(finish, 870);
+      }, 1050);
+    };
+    if (img.decode) img.decode().then(start, start); else start();
   }
 })();

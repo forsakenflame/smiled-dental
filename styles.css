@@ -1674,31 +1674,33 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
   transition: opacity 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.1s;
 }
 .intro.is-flying::before { opacity: 0; }
-.intro__orbits {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: min(560px, 92vw);
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  pointer-events: none;
-}
-.intro__orbits .tooth__ribbon { position: absolute; inset: 0; }
+.intro__full { position: relative; width: min(300px, 68vw); height: auto; opacity: 0; will-change: transform, opacity; }
+.is-land .header .logo { opacity: 1 !important; transition: opacity 0.4s ease 0.42s !important; }
 .intro__ch { display: inline-block; white-space: pre; }
 .intro__logo { position: relative; pointer-events: none; transform-origin: center; }
 
-/* зуб на личной странице: лента вокруг, как на логотипе, вместо шара */
+/* зуб на личной странице: реалистичный, лента вокруг — в той же 3D-сцене (tooth-real.js) */
 .tooth--client .tooth__aura,
-.tooth--client .tooth__ring { display: none; }
+.tooth--client .tooth__ring,
+.tooth--client:not(.tooth--scan) .spark { display: none; }
 .tooth--client .tooth__float { z-index: 1; }
-.tooth__ribbon { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.tooth__ribbon--back { z-index: 0; }
-.tooth__ribbon--front { z-index: 2; }
-.rib-navy { stop-color: color-mix(in srgb, var(--accent) 62%, #02123c); }
-.rib-deep { stop-color: color-mix(in srgb, var(--accent) 86%, #02123c); }
-.rib-base { stop-color: color-mix(in srgb, var(--accent) 78%, #1f9be6); }
-.rib-sky { stop-color: color-mix(in srgb, var(--accent) 18%, #5cc0f5); }
-.rib-edge { fill: #fff; opacity: 0.42; }
+.tooth__canvas--real { width: 196%; max-width: none; opacity: 0; transition: opacity 0.6s var(--ease); }
+.tooth__canvas--real.is-on { opacity: 1; }
+
+/* настоящий логотип клиники картинкой */
+.logo--img { gap: 8px; }
+.logo--img .logo__mark { width: 70px; height: auto; }
+.logo--img .logo__word img { display: block; width: 118px; height: auto; }
+.logo--img .logo__full { display: block; width: 168px; height: auto; }
+@media (max-width: 700px) {
+  .logo--img { gap: 6px; }
+  .logo--img .logo__mark { width: 58px; }
+  .logo--img .logo__word img { width: 98px; }
+}
+@media (max-width: 380px) {
+  .logo--img .logo__mark { width: 48px; height: auto; }
+  .logo--img .logo__word img { width: 84px; }
+}
 
 /* =========================================================
    Облик «night» (?for=z3): тёмно-зелёный первый экран,

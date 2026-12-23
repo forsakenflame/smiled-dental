@@ -1677,28 +1677,28 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
 .intro__orbits {
   position: absolute;
   left: 50%;
-  top: 43%;
+  top: 50%;
   width: min(560px, 92vw);
   aspect-ratio: 1;
   translate: -50% -50%;
   pointer-events: none;
 }
-.intro__orbits .tooth__orbit { position: absolute; inset: 0; }
+.intro__orbits .tooth__ribbon { position: absolute; inset: 0; }
 .intro__ch { display: inline-block; white-space: pre; }
 .intro__logo { position: relative; pointer-events: none; transform-origin: center; }
 
-/* зуб на личной странице: дуги вокруг вместо шара */
+/* зуб на личной странице: лента вокруг, как на логотипе, вместо шара */
 .tooth--client .tooth__aura,
 .tooth--client .tooth__ring { display: none; }
 .tooth--client .tooth__float { z-index: 1; }
-.tooth__orbit { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.tooth__orbit--back { z-index: 0; }
-.tooth__orbit--front { z-index: 2; }
-.orb-track { fill: none; stroke: var(--accent); stroke-width: 1.2; stroke-opacity: 0.18; }
-.orb-stop { stop-color: var(--accent); }
-.orb-tail { fill: none; stroke-linecap: round; }
-.orb-head { fill: none; stroke: var(--accent); stroke-linecap: round; }
-.tooth__orbit--back { opacity: 0.6; }
+.tooth__ribbon { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.tooth__ribbon--back { z-index: 0; }
+.tooth__ribbon--front { z-index: 2; }
+.rib-navy { stop-color: color-mix(in srgb, var(--accent) 62%, #02123c); }
+.rib-deep { stop-color: color-mix(in srgb, var(--accent) 86%, #02123c); }
+.rib-base { stop-color: color-mix(in srgb, var(--accent) 78%, #1f9be6); }
+.rib-sky { stop-color: color-mix(in srgb, var(--accent) 18%, #5cc0f5); }
+.rib-edge { fill: #fff; opacity: 0.42; }
 
 /* =========================================================
    Облик «night» (?for=z3): тёмно-зелёный первый экран,
@@ -2498,15 +2498,13 @@ html[data-look='night'] .doctor__place { margin: 8px 12px 0; }
 }
 .svc .prices__note { padding-inline: calc(clamp(8px, 1.4vw, 16px) + clamp(12px, 1.6vw, 20px)); }
 .price__month s { color: var(--ink-soft); margin-right: 3px; }
-/* акция: пометка «Пример» и кнопка записи */
+/* акция: пометка «Пример» */
 .promo__tag { margin: 0 0 8px; }
-.promo__go { flex: none; }
 /* крупнее для пальца */
 html[data-layout='clinic'] .lang__btn { min-width: 44px; min-height: 44px; }
 html[data-layout='clinic'] .slides__dots { right: 4px; bottom: 6px; gap: 0; }
 html[data-layout='clinic'] .slides__dots button { width: 44px; height: 44px; }
 @media (max-width: 700px) {
-  .promo__go { flex: 1 1 100%; }
   html[data-layout='clinic'] .slides__cap { top: 14px; bottom: auto; }  /* внизу место для крупных точек */
 }
 

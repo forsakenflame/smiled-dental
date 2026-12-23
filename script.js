@@ -240,10 +240,9 @@
     svcCard.append(document.getElementById('prices'));
     svcMain.append(document.getElementById('pricesNote'));
 
-    // акция: пометка «Пример» и кнопка записи
+    // акция: пометка «Пример» (кнопки «Записаться» здесь нет — убрана по просьбе пользователя)
     const promoCard = document.querySelector('.promo__card');
     promoCard.querySelector('.promo__text').insertAdjacentHTML('afterbegin', `<span class="tag promo__tag" data-i18n="sample">${T('sample')}</span>`);
-    promoCard.insertAdjacentHTML('beforeend', `<a href="#booking" class="btn btn--primary promo__go" data-i18n="cta">Записаться</a>`);
 
     document.getElementById('doctors').insertAdjacentHTML('afterend', `
     <section class="section works" id="works" aria-labelledby="worksTitle" hidden>
@@ -2252,29 +2251,85 @@
      Тянешь вбок — крутится, отпускаешь — докручивается по инерции и
      встаёт лицом вперёд. Просто нажать — делает оборот. */
   const toothEl = $('.tooth');
-  // личная страница: вместо шара и пунктира — две орбиты, по ним бегут «кометы» с тающим хвостом.
-  // half: 'back' — дальняя (верхняя) половина, за зубом; 'front' — ближняя (нижняя), перед зубом; 'all' — целиком.
-  let orbUid = 0;
-  const orbitSVG = (cls, half) => {
-    const clip = half === 'all' ? '' : ` mask="url(#orb-${half})"`;
-    let defs = '';
-    // комета — одна дуга с плавным градиентом (прозрачный хвост → яркая голова);
-    // по орбите её везёт вращение, а сплющенный масштаб превращает круг в эллипс
-    const ring = (x, y, rot, rx, ry, dur, tail, flip, w) => {
-      const id = `orbg-${++orbUid}`, a = -tail * Math.PI / 180;
-      const tx = (rx * Math.cos(a)).toFixed(2), ty = (rx * Math.sin(a)).toFixed(2);
-      defs += `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${tx}" y1="${ty}" x2="${rx}" y2="0"><stop offset="0" class="orb-stop" stop-opacity="0"/><stop offset="0.65" class="orb-stop" stop-opacity="0.35"/><stop offset="1" class="orb-stop" stop-opacity="0.95"/></linearGradient>`;
-      const spin = reduceMotion ? '' : `<animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="${dur}s" repeatCount="indefinite"/>`;
-      return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${flip ? -1 : 1} 1)"><g${clip}><g transform="scale(1 ${(ry / rx).toFixed(4)})">
-        <circle class="orb-track" r="${rx}" vector-effect="non-scaling-stroke"/>
-        <g>${spin}
-          <path class="orb-tail" d="M${tx} ${ty}A${rx} ${rx} 0 0 1 ${rx} 0" stroke="url(#${id})" style="stroke-width:${w}px" vector-effect="non-scaling-stroke"/>
-          <path class="orb-head" d="M${rx} -0.5L${rx} 0.5" style="stroke-width:${w * 1.9}px" vector-effect="non-scaling-stroke"/>
-        </g></g></g></g>`;
+  // личная страница NaviDent: вокруг зуба — лента, как на логотипе клиники: широкая, блестящая, с острыми концами,
+  // обхватывает зуб спереди и уходит за него; у левого края две тонкие линии-«эхо».
+  // Лента — плоское кольцо в наклоне: внешний край и внутренний — два эллипса, между ними заливка.
+  let ribUid = 0;
+  const RIB_FROM = -46, RIB_TO = 238;   // где концы ленты, градусы: 0 — справа, 90 — спереди, 180 — слева
+  const ribbonSVG = (cls, o = {}) => {
+    const id = 'rib' + (++ribUid);
+    const parts = { rx: 142, ry: 47, w: 21, tilt: -12, x: 200, y: 177, half: 'all', ...o };
+    return { parts, html: `<svg class="tooth__ribbon ${cls}" viewBox="0 0 400 400" aria-hidden="true"><defs>
+      <linearGradient id="${id}b" gradientUnits="userSpaceOnUse" x1="${-parts.rx}" x2="${parts.rx}" y1="0" y2="0"><stop offset="0" class="rib-navy"/><stop offset=".22" class="rib-deep"/><stop offset=".46" class="rib-base"/><stop offset=".64" class="rib-sky"/><stop offset=".82" class="rib-base"/><stop offset="1" class="rib-deep"/></linearGradient>
+      <linearGradient id="${id}g" class="rib-glare" gradientUnits="userSpaceOnUse" x1="-46" x2="46" y1="0" y2="0"><stop offset="0" stop-color="#d3f0ff" stop-opacity="0"/><stop offset=".5" stop-color="#d3f0ff" stop-opacity=".6"/><stop offset="1" stop-color="#d3f0ff" stop-opacity="0"/></linearGradient></defs>
+      <g transform="translate(${parts.x} ${parts.y}) rotate(${parts.tilt})"><path class="rib-echo" fill="url(#${id}b)"/><path class="rib-body" fill="url(#${id}b)"/><path class="rib-shine" fill="url(#${id}g)"/><path class="rib-edge"/></g></svg>` };
+  };
+  // форма куска ленты: from…to — углы, a…b — какая доля ширины (0 — внешний край, 1 — внутренний)
+  // передняя половина обрезана ровно по сгибу, задняя чуть заходит под неё — на стыке ни щели, ни чёрточки
+  const ribbonPath = (p, phase, from, to, a, b, half) => {
+    const N = 120, out = [], inn = [];
+    let d = '', pu = 0, pg = 0;
+    const flush = () => { if (out.length > 1) d += 'M' + out.join('L') + 'L' + inn.reverse().join('L') + 'Z'; out.length = 0; inn.length = 0; };
+    const ang = (u) => (from + (to - from) * u + phase) * Math.PI / 180;
+    const inside = (u) => { const sn = Math.sin(ang(u)); return half === 'front' ? sn : half === 'back' ? 0.03 - sn : 1; };
+    const add = (u) => {
+      const c = Math.cos(ang(u)), sn = Math.sin(ang(u));
+      const w = p.w * Math.pow(Math.max(0, Math.sin(Math.PI * u)), 0.72) * (0.84 + 0.16 * sn);   // к концам сходит на нет, спереди чуть шире
+      const pt = (k) => `${((p.rx - w * k) * c).toFixed(2)} ${((p.ry - w * k) * sn).toFixed(2)}`;
+      out.push(pt(a)); inn.push(pt(b));
     };
-    const rings = ring(200, 236, -12, 172, 50, 8, 120, false, 3.2) + ring(200, 222, 14, 150, 66, 13, 95, true, 2.4);
-    return `<svg class="tooth__orbit ${cls}" viewBox="0 0 400 400" aria-hidden="true"><defs>${defs}
-      ${half === 'all' ? '' : `<linearGradient id="orbm-${half}" gradientUnits="userSpaceOnUse" x1="0" y1="-22" x2="0" y2="22"><stop offset="0" stop-color="#fff" stop-opacity="${half === 'front' ? 0 : 1}"/><stop offset="1" stop-color="#fff" stop-opacity="${half === 'front' ? 1 : 0}"/></linearGradient><mask id="orb-${half}" maskUnits="userSpaceOnUse" x="-300" y="-300" width="600" height="600"><rect x="-300" y="-300" width="600" height="600" fill="url(#orbm-${half})"/></mask>`}</defs>${rings}</svg>`;
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, g = inside(u);
+      // лента перешла за зуб или вышла из-за него — ставим точку ровно на границе
+      if (i && (g >= 0) !== (pg >= 0)) { add(pu + (u - pu) * pg / (pg - g)); if (g < 0) flush(); }
+      if (g >= 0) add(u);
+      pu = u; pg = g;
+    }
+    flush();
+    return d;
+  };
+  const paintRibbon = (svg, p, phase) => {
+    const set = (sel, d) => svg.querySelector(sel).setAttribute('d', d);
+    set('.rib-body', ribbonPath(p, phase, RIB_FROM, RIB_TO, 0, 1, p.half));
+    set('.rib-shine', ribbonPath(p, phase, RIB_FROM, RIB_TO, 0, 1, p.half));
+    set('.rib-edge', ribbonPath(p, phase, RIB_FROM + 30, RIB_TO - 40, 0.72, 0.86, p.half));
+    const thin = { ...p, w: p.w * 0.16 };
+    set('.rib-echo', ribbonPath({ ...thin, rx: p.rx - p.w * 1.35, ry: p.ry - p.w * 1.2 }, phase, 118, 226, 0, 1, p.half)
+      + ribbonPath({ ...thin, rx: p.rx + p.w * 0.1, ry: p.ry + p.w * 0.42 }, phase, 100, 152, 0, 1, p.half));
+  };
+  let ribbon = null;   // { nudge(градусы), settle() } — лента поворачивается вместе с зубом
+  const startRibbon = (list) => {
+    let phase = 0, turn = null, tick = 0, seen = true, nextTurn = 0, held = false;
+    const glares = list.map((l) => l.svg.querySelector('.rib-glare'));
+    const paint = () => list.forEach((l) => paintRibbon(l.svg, l.parts, phase));
+    paint();
+    if (reduceMotion) { ribbon = { nudge() {}, settle() {} }; return; }
+    const io = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const go = (to, ms) => { turn = { from: phase, to, t0: performance.now(), ms }; };
+    const loop = (now) => {
+      tick = 0;
+      if (!seen) return;
+      if (!turn && !held && now > nextTurn) go(-360, 3400);
+      if (turn) {
+        const t = Math.min(1, (now - turn.t0) / turn.ms);
+        phase = turn.from + (turn.to - turn.from) * io(t);
+        if (t >= 1) { phase = 0; turn = null; nextTurn = now + 6500; }
+        paint();
+      }
+      // блик пробегает по ленте слева направо
+      const g = ((now % 4600) / 4600) * 520 - 260;
+      glares.forEach((el) => el.setAttribute('gradientTransform', `translate(${g.toFixed(1)} 0) rotate(20)`));
+      tick = requestAnimationFrame(loop);
+    };
+    const wake = () => { if (seen && !tick) tick = requestAnimationFrame(loop); };
+    nextTurn = performance.now() + 2600;   // первый оборот — вместе с зубом, сразу после заставки
+    new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; wake(); }).observe(toothEl);
+    wake();
+    ribbon = {
+      nudge(deg) { held = true; turn = null; phase -= deg; paint(); },
+      // отпустили — лента доезжает до своего места, как на логотипе
+      settle() { held = false; phase %= 360; go(phase > 0 ? 0 : -360, 1800); }
+    };
   };
   if (CLIENT && toothEl && NIGHT) {
     // тёмный облик: зуб «на сканере» — мягкое свечение, уголки рамки и луч, который проходит сверху вниз
@@ -2284,8 +2339,11 @@
       <span class="xr__tag">3D · КТ</span>`);
   } else if (CLIENT && toothEl) {
     toothEl.classList.add('tooth--client');
-    $('.tooth__float').insertAdjacentHTML('beforebegin', orbitSVG('tooth__orbit--back', 'back'));
-    $('.tooth__float').insertAdjacentHTML('afterend', orbitSVG('tooth__orbit--front', 'front'));
+    // дальняя половина — за зубом, ближняя — поверх него
+    const back = ribbonSVG('tooth__ribbon--back', { half: 'back' }), front = ribbonSVG('tooth__ribbon--front', { half: 'front' });
+    $('.tooth__float').insertAdjacentHTML('beforebegin', back.html);
+    $('.tooth__float').insertAdjacentHTML('afterend', front.html);
+    startRibbon([{ svg: $('.tooth__ribbon--back'), parts: back.parts }, { svg: $('.tooth__ribbon--front'), parts: front.parts }]);
   }
   const spinEl = $('#toothSpin');
   if (toothEl && spinEl) {
@@ -2391,6 +2449,7 @@
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       const dt = Math.max(1, now - drag.t);
       ry += dx * 0.55;
+      if (ribbon) ribbon.nudge(dx * 0.55);
       if (!drag.touch) rx = Math.max(-22, Math.min(22, rx - dy * 0.3));
       vy = vy * 0.6 + (dx * 0.55 / dt) * 16 * 0.4;   // сглаженная скорость для инерции
       drag.moved += Math.abs(dx) + Math.abs(dy);
@@ -2403,6 +2462,7 @@
       drag = null;
       toothEl.classList.remove('is-grabbing');
       kick(tap ? 16 : Math.max(-40, Math.min(40, vy)));
+      if (ribbon) ribbon.settle();
     };
     spinEl.addEventListener('pointerup', release);
     spinEl.addEventListener('pointercancel', release);   // браузер забрал жест под прокрутку
@@ -2450,9 +2510,11 @@
     const intro = document.createElement('div');
     intro.className = 'intro';
     intro.setAttribute('aria-hidden', 'true');
-    intro.innerHTML = `${NIGHT ? '<span class="intro__scan"></span>' : `<div class="intro__orbits">${orbitSVG('intro__orbit', 'all')}</div>`}
+    const introRib = NIGHT ? null : ribbonSVG('intro__ribbon', { rx: 190, ry: 78, w: 13, tilt: -5, y: 200 });
+    intro.innerHTML = `${NIGHT ? '<span class="intro__scan"></span>' : `<div class="intro__orbits">${introRib.html}</div>`}
       <div class="${hLogo.className} intro__logo">${hLogo.innerHTML}</div>`;
     if (NIGHT) intro.classList.add('intro--night');
+    if (introRib) paintRibbon(intro.querySelector('.intro__ribbon'), introRib.parts, 0);
     body.appendChild(intro);
     body.classList.add('is-intro');
     const E = 'cubic-bezier(0.23, 1, 0.32, 1)', IO = 'cubic-bezier(0.65, 0, 0.35, 1)';
@@ -2503,7 +2565,7 @@
       };
       const [lx, ly] = shift(logo, hLogo);
       logo.animate([{ transform: `scale(${k})` }, { transform: `translate(${lx}px, ${ly}px) scale(1)` }], { duration: 850, easing: IO, fill: 'forwards' });
-      const target = $('.tooth__orbit--back');
+      const target = $('.tooth__ribbon--back');
       if (target && orbits) {
         const [ox, oy, os] = shift(orbits, target);
         orbits.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: `translate(${ox}px, ${oy}px) scale(${os})`, opacity: 0 }], { duration: 900, easing: IO, fill: 'forwards' });

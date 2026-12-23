@@ -9,7 +9,7 @@ window.makeAuraTooth = (canvas, opts) => {
   const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
   if (!gl) return null;
   const VIEW = 1.86, CAM = 6;                 // сколько «мира» видно и откуда смотрим
-  const RING = { r: 1.4, pitch: 19, roll: 13, y: 0.36, from: -48, to: 236 };
+  const RING = { r: 1.4, pitch: 19, roll: 13, y: 0.36, from: -60, to: 250 };
   const rad = Math.PI / 180;
 
   const VS = `
@@ -69,10 +69,10 @@ window.makeAuraTooth = (canvas, opts) => {
     }`;
 
   /* ---------- Аура: сплюснутый валик, к концам сужается ---------- */
-  const strip = (out, r0, y0, half, thin, soft, dens, from, to, segs) => {
+  const strip = (out, r0, y0, half, thin, soft, dens, from, to, segs, ring) => {
     const B = 44 * rad, M = 28, base = out.v.length / 9;
     for (let i = 0; i <= segs; i++) {
-      const u = i / segs, a = (from + (to - from) * u) * rad, q = Math.pow(Math.sin(Math.PI * u), 0.7);
+      const u = i / segs, a = (from + (to - from) * u) * rad, q = ring ? 1 : Math.pow(Math.sin(Math.PI * u), 0.7);
       const w = Math.max(0.002, half * q), h = Math.max(0.002, thin * q), ca = Math.cos(a), sa = Math.sin(a);
       for (let j = 0; j < M; j++) {
         const t = (j / M) * 2 * Math.PI, x = Math.cos(t) * w, z = Math.sin(t) * h;
@@ -80,14 +80,14 @@ window.makeAuraTooth = (canvas, opts) => {
         const l = Math.hypot(nx, nz); nx /= l; nz /= l;
         const R = r0 - x * Math.sin(B) + z * Math.cos(B), Y = y0 + x * Math.cos(B) + z * Math.sin(B);
         const NR = -nx * Math.sin(B) + nz * Math.cos(B), NY = nx * Math.cos(B) + nz * Math.sin(B);
-        out.v.push(R * ca, Y, R * sa, NR * ca, NY, NR * sa, u, soft, dens);
+        out.v.push(R * ca, Y, R * sa, NR * ca, NY, NR * sa, ring ? 0.5 : u, soft, dens);
         if (i < segs) { const p = base + i * M + j, p2 = base + i * M + (j + 1) % M; out.i.push(p, p + M, p2, p2, p + M, p2 + M); }
       }
     }
   };
   const makeBand = () => {
     const o = { v: [], i: [] };
-    strip(o, RING.r - 0.06, 0, 0.25, 0.17, 2.2, 0.26, RING.from - 4, RING.to + 4, 160);   // дымка вокруг
+    strip(o, RING.r - 0.06, 0, 0.25, 0.17, 2.2, 0.26, 0, 360, 160, true);   // дымка — целое кольцо
     strip(o, RING.r - 0.06, 0, 0.142, 0.105, 1.15, 0.97, RING.from, RING.to, 160);         // сама лента
     strip(o, RING.r - 0.29, 0.05, 0.026, 0.02, 1.0, 0.6, 112, 230, 80);                   // две тонкие линии, как на логотипе
     strip(o, RING.r + 0.03, -0.21, 0.026, 0.02, 1.0, 0.6, 94, 158, 60);
@@ -124,7 +124,7 @@ window.makeAuraTooth = (canvas, opts) => {
   };
   const flip = (m) => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
 
-  let rx = 0, ry = 0, sway = 0, phase = 0, turn = null, held = false, nextTurn = 0, seen = true, raf = 0;
+  let rx = 0, ry = 0, sway = 0, phase = 0, vel = 0, held = false, last = 0, moved = 0, seen = true, raf = 0;
   const paint = () => {
     if (!S || gl.isContextLost()) return;
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -148,16 +148,17 @@ window.makeAuraTooth = (canvas, opts) => {
     gl.drawElements(gl.TRIANGLES, S.bn, gl.UNSIGNED_SHORT, 0);
     gl.disable(gl.BLEND); gl.depthMask(true);
   };
-  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-  const go = (to, ms) => { turn = { from: phase, to, t0: performance.now(), ms }; };
+  // аура крутится сама, без остановок: оборот за 9 секунд. Покрутили зуб — летит вместе с ним и плавно
+  // возвращается к своей скорости
+  const SPEED = 40;                             // градусов в секунду
   const loop = (now) => {
     raf = 0;
-    if (!seen) return;
-    if (!turn && !held && now > nextTurn) go(360, 4200);
-    if (turn) {
-      const t = Math.min(1, Math.max(0, now - turn.t0) / turn.ms);
-      phase = turn.from + (turn.to - turn.from) * ease(t);
-      if (t >= 1) { phase = 0; turn = null; nextTurn = now + 7000; }
+    if (!seen) { last = 0; return; }
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+    last = now;
+    if (!held) {
+      vel += (SPEED - vel) * (1 - Math.exp(-dt * 1.6));
+      phase = (phase + vel * dt) % 360;
     }
     sway = Math.sin(now / 2600) * 4;             // зуб чуть поворачивается — свет живёт на эмали
     paint();
@@ -171,10 +172,16 @@ window.makeAuraTooth = (canvas, opts) => {
       if (canvas.width !== size) { canvas.width = size; canvas.height = size; }
       paint();
     },
-    nudge(deg) { held = true; turn = null; phase += deg; if (!raf) paint(); },
-    settle() { held = false; phase %= 360; if (opts.still) { phase = 0; paint(); } else go(phase > 180 ? 360 : phase < -180 ? -360 : 0, 1800); }
+    nudge(deg) {
+      const now = performance.now(), dt = Math.max(8, now - moved);
+      if (!held) vel = 0;
+      held = true; moved = now; phase += deg;
+      vel = vel * 0.6 + Math.max(-420, Math.min(420, deg / dt * 1000)) * 0.4;   // скорость пальца — для инерции
+      if (!raf) paint();
+    },
+    settle() { if (held && performance.now() - moved > 120) vel = 0; held = false; if (opts.still) { phase = 0; paint(); } }
   };
-  init(); nextTurn = performance.now() + 2600;
+  init();
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); S = null; });
   canvas.addEventListener('webglcontextrestored', () => { init(); paint(); wake(); });
   if ('IntersectionObserver' in window) new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; wake(); }).observe(canvas);

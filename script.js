@@ -2267,7 +2267,7 @@
       const img = Object.assign(new Image(), { src: 'img/navident-tooth.webp?v=2', alt: '', className: 'tooth__canvas tooth__canvas--real is-on', draggable: false });
       canvas.replaceWith(img);
     };
-    const js = Object.assign(document.createElement('script'), { src: 'tooth-aura.js?v=1' });
+    const js = Object.assign(document.createElement('script'), { src: 'tooth-aura.js?v=2' });
     js.onerror = fail;
     js.onload = () => {
       try { real = window.makeAuraTooth(canvas, { path, still: reduceMotion }); } catch (err) { real = null; }

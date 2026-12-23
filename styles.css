@@ -896,18 +896,6 @@ input, select, textarea { caret-color: var(--accent); }
 .step p { margin-top: 8px; color: var(--ink-soft); max-width: 32ch; }
 
 /* ---------- Отзывы ---------- */
-.reviews__list {
-  display: grid;
-  grid-template-columns: 1.25fr 1fr 1fr;
-  gap: clamp(14px, 2vw, 24px);
-  align-items: start;
-}
-.review {
-  background: var(--surface);
-  border-radius: var(--r);
-  box-shadow: var(--shadow);
-  padding: clamp(24px, 2.6vw, 34px);
-}
 /* отзывы в 2ГИС: кнопки филиалов + ссылка */
 .reviews__more {
   display: flex;
@@ -922,9 +910,8 @@ input, select, textarea { caret-color: var(--accent); }
 @media (hover: hover) {
   .reviews__link:hover .icon { transform: translate(2px, -2px); }
 }
-.review blockquote { font-size: 18px; line-height: 1.5; letter-spacing: -0.005em; text-wrap: pretty; }
-.review:first-child blockquote { font-size: clamp(19px, 1.7vw, 22px); }
-.review figcaption { margin-top: 18px; font-size: 14px; color: var(--ink-soft); }
+.reviews__demo { flex-basis: 100%; margin-top: 12px; font-size: 14px; color: var(--ink-soft); }
+.reviews__demo[hidden] { display: none; }
 
 /* ---------- Вопросы ---------- */
 .faq__inner {
@@ -1489,8 +1476,6 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
   .why__item:nth-child(3)::before { display: none; }
   .why__item:nth-child(n + 3) { border-top: 1px solid var(--line); }
   .doctors__list { grid-template-columns: repeat(2, 1fr); }
-  .reviews__list { grid-template-columns: 1fr 1fr; }
-  .review:first-child { grid-column: 1 / -1; }
   .faq__inner { grid-template-columns: 1fr; }
   .faq .section__head { position: static; }
   .booking__inner { grid-template-columns: 1fr; }
@@ -1545,8 +1530,7 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
   .reviews__branches .chip span { padding: 0 16px; white-space: nowrap; }
 
   /* врачи и отзывы — лента, листается пальцем */
-  .doctors__list,
-  .reviews__list {
+  .doctors__list {
     display: flex;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
@@ -1555,11 +1539,8 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
     padding: 6px clamp(20px, 4vw, 40px) 24px;
     scroll-padding-inline: clamp(20px, 4vw, 40px);
   }
-  .doctors__list::-webkit-scrollbar,
-  .reviews__list::-webkit-scrollbar { display: none; }
+  .doctors__list::-webkit-scrollbar { display: none; }
   .doctor { flex: 0 0 72%; scroll-snap-align: start; }
-  .review { flex: 0 0 84%; scroll-snap-align: start; }
-  .review:first-child blockquote { font-size: 18px; }
 
   .steps { grid-template-columns: 1fr; gap: 28px; grid-auto-rows: 1fr; }
   .steps::before {
@@ -2840,7 +2821,7 @@ html[data-layout='implant'] .section { padding-block: clamp(36px, 4vw, 52px); }
 html[data-layout='implant'] .promo { padding-block: clamp(28px, 3vw, 40px) clamp(36px, 4vw, 52px); }
 
 /* ---------- Z3: настоящий рейтинг в 2ГИС вместо примеров отзывов ---------- */
-.reviews--rate .reviews__list, .reviews--rate .reviews__more { display: none; }
+.reviews--rate .reviews__more { display: none; }
 .rate {
   --star: #f2a516;
   display: grid;

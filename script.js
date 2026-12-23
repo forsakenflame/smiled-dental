@@ -1937,8 +1937,9 @@
   function renderReviewsLink() {
     const list = netCities().flatMap((c) => c.branches).filter((b) => b.gis);
     const solo = gisLink((CFG.map || {}).firm2gis);
-    revMore.hidden = !list.length && !solo;
-    if (revMore.hidden) return;
+    // демо без ссылки: кнопка ведёт просто в 2ГИС, рядом честная пометка «Пример»
+    $('#reviewsDemo').hidden = !!(list.length || solo);
+    if (!list.length && !solo) { revChips.hidden = true; revLink.href = gisLang('https://2gis.kz/astana'); return; }
     if (!list.length) { revChips.hidden = true; revLink.href = gisLang(solo) + '/tab/reviews'; return; }
     const cur = list.find((b) => branch && b.id === branch.id) || list[0];
     const key = lang + list.map((b) => b.id + b.gis).join();

@@ -1679,12 +1679,12 @@ html[data-theme='premium'] .btn { border-radius: 10px; }
 .intro__ch { display: inline-block; white-space: pre; }
 .intro__logo { position: relative; pointer-events: none; transform-origin: center; }
 
-/* зуб на личной странице: реалистичный, лента вокруг — в той же 3D-сцене (tooth-real.js) */
+/* зуб на личной странице: гладкий, мягкая аура вокруг — в той же 3D-сцене (tooth-aura.js) */
 .tooth--client .tooth__aura,
 .tooth--client .tooth__ring,
 .tooth--client:not(.tooth--scan) .spark { display: none; }
 .tooth--client .tooth__float { z-index: 1; }
-.tooth__canvas--real { width: 196%; max-width: none; opacity: 0; transition: opacity 0.6s var(--ease); }
+.tooth__canvas--real { width: 178%; max-width: none; opacity: 0; transition: opacity 0.6s var(--ease); }
 .tooth__canvas--real.is-on { opacity: 1; }
 
 /* настоящий логотип клиники картинкой */

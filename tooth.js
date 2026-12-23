@@ -188,6 +188,9 @@ window.makeTooth = (canvas, path, opts) => {
       gl_FragColor = vec4(min(col + spec, 1.0), 1.0);
     }`;
 
+  // только форма зуба — её рисует вместе с аурой tooth-aura.js
+  if (opts && opts.meshOnly) return build(path, 1.75, +opts.relief || 0);
+
   const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
   if (!gl) return null;
   const INTRO = XRAY && !(opts && opts.still);

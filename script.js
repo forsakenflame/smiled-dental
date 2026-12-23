@@ -2258,23 +2258,23 @@
      Тянешь вбок — крутится, отпускаешь — докручивается по инерции и
      встаёт лицом вперёд. Просто нажать — делает оборот. */
   const toothEl = $('.tooth');
-  // личная страница NaviDent: реалистичный зуб с лентой, как на логотипе клиники (tooth-real.js).
-  // Файл и модель грузятся только здесь; пока грузятся — запоминаем команды, не вышло — ставим готовую картинку.
+  // личная страница NaviDent: гладкий зуб с мягкой аурой, как лента на логотипе клиники (tooth-aura.js).
+  // Файл грузится только здесь; пока грузится — запоминаем команды, не вышло — ставим готовую картинку.
   const REAL = !!CLIENT && !NIGHT;
-  const realTooth = (canvas) => {
+  const auraTooth = (canvas, path) => {
     let real = null, last = null;
     const fail = () => {
-      if (!canvas.isConnected) return;
-      const img = Object.assign(new Image(), { src: 'img/navident-tooth.webp?v=1', alt: '', className: 'tooth__canvas tooth__canvas--real is-on', draggable: false });
-      canvas.replaceWith(img); real = null;
+      const img = Object.assign(new Image(), { src: 'img/navident-tooth.webp?v=2', alt: '', className: 'tooth__canvas tooth__canvas--real is-on', draggable: false });
+      canvas.replaceWith(img);
     };
-    const js = Object.assign(document.createElement('script'), { src: 'tooth-real.js?v=1' });
+    const js = Object.assign(document.createElement('script'), { src: 'tooth-aura.js?v=1' });
     js.onerror = fail;
     js.onload = () => {
-      try { real = window.makeRealTooth(canvas, { url: 'img/molar.bin?v=1', still: reduceMotion }); } catch (err) { real = null; }
+      try { real = window.makeAuraTooth(canvas, { path, still: reduceMotion }); } catch (err) { real = null; }
       if (!real) return fail();
       if (last) real.draw(...last);
-      real.ready.then(() => canvas.classList.add('is-on')).catch(fail);
+      real.resize();
+      canvas.classList.add('is-on');
     };
     document.head.appendChild(js);
     return {
@@ -2314,7 +2314,7 @@
       beamEl.style.transform = `translate3d(0, ${(-y * 0.68 * spinW).toFixed(1)}px, 0)`;
       beamEl.style.opacity = a.toFixed(3);
     };
-    if (REAL) tooth3d = realTooth(canvas);
+    if (REAL) tooth3d = auraTooth(canvas, spinEl.dataset.d);
     else try { tooth3d = window.makeTooth ? window.makeTooth(canvas, spinEl.dataset.d, { relief: CLIENT ? 1 : 0, xray: NIGHT, still: reduceMotion, onScan: NIGHT ? onScan : null,
       onReveal: () => toothEl.classList.add('is-scanned'), wait: NIGHT }) : null; } catch (err) {}
     // сканирование зуба начинаем, когда уйдёт заставка (или сразу, если её нет)
@@ -2358,7 +2358,7 @@
     }
 
     // в покое зуб чуть повёрнут — так видно объём
-    const REST_X = REAL ? 12 : 5, REST_Y = REAL ? -16 : -20, HALF = REAL ? 360 : 180;   // у настоящего моляра спереди и сзади разные бугорки
+    const REST_X = 5, REST_Y = -20;
     let ry = 0, rx = 0, vy = 0, drag = null, raf = 0, last = 0;
     const render = () => {
       if (tooth3d) tooth3d.draw(rx + REST_X, ry + REST_Y, accentRgb);
@@ -2375,7 +2375,7 @@
       rx *= Math.pow(0.88, f);
       if (Math.abs(vy) < 0.35) {
         // встаём лицом вперёд (зуб симметричный — подходит и 0°, и 180°)
-        const target = Math.round(ry / HALF) * HALF;
+        const target = Math.round(ry / 180) * 180;
         vy = 0;
         ry += (target - ry) * (1 - Math.pow(0.91, f));
         if (Math.abs(target - ry) < 0.05 && Math.abs(rx) < 0.05) { ry = target % 360; rx = 0; render(); return; }

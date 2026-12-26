@@ -174,6 +174,10 @@
         </div>
       </div>`);
       document.getElementById('first').appendChild(document.getElementById('form'));
+      // «Контакты» в меню — к адресу и карте, «Записаться» — к форме
+      bookingSec.querySelector('.booking__info').id = 'contacts';
+      const cl = document.querySelector('.nav [data-i18n="nav.contacts"]');
+      if (cl) cl.setAttribute('href', '#contacts');
     }
     // акция — перед ценами, а не между «почему мы» и шагами
     const promoSec = document.getElementById('promo');
@@ -279,18 +283,20 @@
   let scrollAnim = null;
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const stopScroll = () => { if (scrollAnim) { cancelAnimationFrame(scrollAnim); scrollAnim = null; } };
+  let jumpUntil = 0;   // пока едем по меню, шапка не прячется
   const smoothScrollTo = (targetY) => {
     stopScroll();
-    const maxY = root.scrollHeight - window.innerHeight;
-    const to = Math.max(0, Math.min(targetY, maxY));
+    // цель — число или функция: функция пересчитывает место на ходу, если страница по пути изменила высоту
+    const goal = () => Math.max(0, Math.min(typeof targetY === 'function' ? targetY() : targetY, root.scrollHeight - window.innerHeight));
     const from = window.scrollY;
-    const dist = to - from;
-    if (reduceMotion || Math.abs(dist) < 2) { window.scrollTo(0, to); return; }
+    const dist = goal() - from;
+    if (reduceMotion || Math.abs(dist) < 2) { jumpUntil = performance.now() + 200; window.scrollTo(0, goal()); return; }
     const duration = Math.min(2000, Math.max(900, Math.abs(dist) * 0.35));
     const start = performance.now();
     const step = (now) => {
       const t = Math.min((now - start) / duration, 1);
-      window.scrollTo(0, from + dist * ease(t));
+      jumpUntil = now + 200;
+      window.scrollTo(0, from + (goal() - from) * ease(t));
       scrollAnim = t < 1 ? requestAnimationFrame(step) : null;
     };
     scrollAnim = requestAnimationFrame(step);
@@ -298,7 +304,23 @@
   ['wheel', 'touchstart', 'keydown'].forEach((ev) => window.addEventListener(ev, stopScroll, { passive: true }));
 
   const headerOffset = () => (window.innerWidth <= 700 ? 64 : 72) + 12;
+  /* Личная страница со своей структурой (Z3): останавливаемся по содержимому раздела, а не по его краю.
+     Помещается на экран — виден целиком; не помещается — начинается сразу под шапкой, без пустой полосы. */
+  const FIT = !!CLIENT && CLIENT.layout === 'implant';
+  const pageTop = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };   // без сдвига анимаций появления
+  const fitY = (sec) => {
+    const box = sec.id === 'booking' ? sec.querySelector('.first') || sec : sec.querySelector('.container') || sec;
+    const head = $('#header').offsetHeight;
+    const free = window.innerHeight - head - box.offsetHeight;
+    const pad = box === sec ? 24 : parseFloat(getComputedStyle(sec).paddingTop) || 24;   // больше поля раздела не показываем: выше уже соседний раздел
+    return pageTop(box) - head - Math.min(pad, free > 0 ? Math.max(8, free / 2) : 20);
+  };
   const scrollToId = (id, delay = 0) => {
+    if (FIT && id !== 'top') {
+      const sec = document.getElementById(id);
+      setTimeout(() => smoothScrollTo(() => fitY(sec)), delay);
+      return;
+    }
     const target = id === 'top' ? null : document.getElementById(id);
     const y = target ? target.getBoundingClientRect().top + window.scrollY - headerOffset() : 0;
     setTimeout(() => smoothScrollTo(y), delay);
@@ -381,11 +403,14 @@
 
   /* ---------- Шапка: тень при прокрутке, прячется при прокрутке вниз ---------- */
   const header = $('#header');
+  const wide = window.matchMedia('(min-width: 961px)');
   let lastY = 0;
   const onScroll = () => {
     const y = window.scrollY;
     header.classList.toggle('is-scrolled', y > 20);
-    if (!body.classList.contains('menu-open')) header.classList.toggle('is-hidden', y > lastY && y > 600);
+    // на компьютере шапка Z3 всегда на месте; на телефоне прячется, чтобы не занимать экран
+    const keep = FIT && (wide.matches || performance.now() < jumpUntil);
+    if (!body.classList.contains('menu-open')) header.classList.toggle('is-hidden', !keep && y > lastY && y > 600);
     lastY = y;
   };
   window.addEventListener('scroll', onScroll, { passive: true });
@@ -412,7 +437,7 @@
   const navLinks = [...document.querySelectorAll('.nav__link')];
   const navObserver = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
-      if (entry.isIntersecting) navLinks.forEach((l) => l.classList.toggle('is-active', l.getAttribute('href') === '#' + entry.target.id));
+      if (entry.isIntersecting) navLinks.forEach((l) => l.classList.toggle('is-active', l.getAttribute('href') === '#' + entry.target.id || (entry.target.id === 'booking' && l.getAttribute('href') === '#contacts')));
     });
   }, { rootMargin: '-45% 0px -50% 0px' });
   ['about', 'services', 'doctors', 'works', 'reviews', 'visit', 'faq', 'booking'].forEach((id) => { const s = document.getElementById(id); if (s) navObserver.observe(s); });

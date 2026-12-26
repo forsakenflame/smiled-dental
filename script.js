@@ -174,10 +174,6 @@
         </div>
       </div>`);
       document.getElementById('first').appendChild(document.getElementById('form'));
-      // «Контакты» в меню — к адресу и карте, «Записаться» — к форме
-      bookingSec.querySelector('.booking__info').id = 'contacts';
-      const cl = document.querySelector('.nav [data-i18n="nav.contacts"]');
-      if (cl) cl.setAttribute('href', '#contacts');
     }
     // акция — перед ценами, а не между «почему мы» и шагами
     const promoSec = document.getElementById('promo');
@@ -185,6 +181,12 @@
   }
 
   /* ---------- Общее для личных страниц ---------- */
+  // «Контакты» в меню — к адресу и карте, «Записаться» — к форме
+  if (CLIENT && ['implant', 'clinic'].includes(CLIENT.layout)) {
+    document.querySelector('.booking__info').id = 'address';
+    const cl = document.querySelector('.nav [data-i18n="nav.contacts"]');
+    if (cl) cl.setAttribute('href', '#address');
+  }
   // цены и врачи пока условные — честно помечаем
   ['services.lead', 'doctors.lead'].forEach((k) => {
     const el = document.querySelector(`[data-i18n="${k}"]`);
@@ -226,7 +228,7 @@
           <h2 class="section__title reveal" id="aboutTitle" data-i18n="about.t">${T('about.t')}</h2>
           <p class="section__lead reveal" data-i18n="about.p">${T('about.p')}</p>
           <ul class="checks">${[1, 2, 3].map((i) => `<li class="reveal">${check}<span data-i18n="about.${i}">${T('about.' + i)}</span></li>`).join('')}</ul>
-          <a href="#booking" class="btn btn--ghost about__go reveal" data-i18n="about.go">${T('about.go')}</a>
+          <a href="#address" class="btn btn--ghost about__go reveal" data-i18n="about.go">${T('about.go')}</a>
         </div>
       </div>
     </section>`);
@@ -304,15 +306,18 @@
   ['wheel', 'touchstart', 'keydown'].forEach((ev) => window.addEventListener(ev, stopScroll, { passive: true }));
 
   const headerOffset = () => (window.innerWidth <= 700 ? 64 : 72) + 12;
-  /* Личная страница со своей структурой (Z3): останавливаемся по содержимому раздела, а не по его краю.
+  /* Личная страница со своей структурой (Z3, NaviDent): останавливаемся по содержимому раздела, а не по его краю.
      Помещается на экран — виден целиком; не помещается — начинается сразу под шапкой, без пустой полосы. */
-  const FIT = !!CLIENT && CLIENT.layout === 'implant';
+  const FIT = !!CLIENT && ['implant', 'clinic'].includes(CLIENT.layout);
   const pageTop = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };   // без сдвига анимаций появления
   const fitY = (sec) => {
-    const box = sec.id === 'booking' ? sec.querySelector('.first') || sec : sec.querySelector('.container') || sec;
+    // адрес и форма стоят рядом (NaviDent на компьютере) — показываем их вместе
+    const side = sec.closest('.booking__inner') || sec.querySelector('.booking__inner');
+    const pair = side && side.contains($('#form')) && window.innerWidth > 960;
+    const box = pair ? side : sec.id === 'booking' ? sec.querySelector('.first') || $('#form') : sec.querySelector('.container') || sec;
     const head = $('#header').offsetHeight;
     const free = window.innerHeight - head - box.offsetHeight;
-    const pad = box === sec ? 24 : parseFloat(getComputedStyle(sec).paddingTop) || 24;   // больше поля раздела не показываем: выше уже соседний раздел
+    const pad = box === sec || box.id === 'form' ? 24 : parseFloat(getComputedStyle(box.closest('.section') || sec).paddingTop) || 24;   // больше поля раздела не показываем: выше уже соседний раздел
     return pageTop(box) - head - Math.min(pad, free > 0 ? Math.max(8, free / 2) : 20);
   };
   const scrollToId = (id, delay = 0) => {
@@ -437,7 +442,7 @@
   const navLinks = [...document.querySelectorAll('.nav__link')];
   const navObserver = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
-      if (entry.isIntersecting) navLinks.forEach((l) => l.classList.toggle('is-active', l.getAttribute('href') === '#' + entry.target.id || (entry.target.id === 'booking' && l.getAttribute('href') === '#contacts')));
+      if (entry.isIntersecting) navLinks.forEach((l) => l.classList.toggle('is-active', l.getAttribute('href') === '#' + entry.target.id || (entry.target.id === 'booking' && l.getAttribute('href') === '#address')));
     });
   }, { rootMargin: '-45% 0px -50% 0px' });
   ['about', 'services', 'doctors', 'works', 'reviews', 'visit', 'faq', 'booking'].forEach((id) => { const s = document.getElementById(id); if (s) navObserver.observe(s); });

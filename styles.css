@@ -3142,28 +3142,45 @@ html[data-layout='implant'] .contacts .link { display: inline-flex; align-items:
   html[data-layout='implant'] .nav a { white-space: nowrap; }
 }
 
-/* ---------- Z3: раздел из меню помещается на экран ноутбука целиком (26.12.2026) ---------- */
+/* ---------- Z3 и NaviDent: раздел из меню помещается на экран ноутбука целиком (26.12.2026) ---------- */
 @media (min-width: 961px) {
   /* имя и телефон — в одну строку, форма ниже */
-  html[data-layout='implant'] .form__fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; }
-  html[data-layout='implant'] .form__fields > * { grid-column: 1 / -1; }
-  html[data-layout='implant'] .form__fields > .field:has(#name),
-  html[data-layout='implant'] .form__fields > .field:has(#phone) { grid-column: auto; align-content: start; }
+  html:is([data-layout='implant'], [data-layout='clinic']) .form__fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; }
+  html:is([data-layout='implant'], [data-layout='clinic']) .form__fields > * { grid-column: 1 / -1; }
+  html:is([data-layout='implant'], [data-layout='clinic']) .form__fields > .field:has(#name),
+  html:is([data-layout='implant'], [data-layout='clinic']) .form__fields > .field:has(#phone) { grid-column: auto; align-content: start; }
 }
 @media (min-width: 961px) and (max-height: 860px) {
-  html[data-layout='implant'] .section__head { margin-bottom: 26px; }
+  html:is([data-layout='implant'], [data-layout='clinic']) .section__head { margin-bottom: 26px; }
   html[data-layout='implant'] .tline { margin-top: 32px; }
   html[data-look='night'] .doctor__photo { aspect-ratio: 1 / 0.92; }
   .booking--first .first { padding-block: 28px; }
   .booking--first .first .form { padding: 26px 32px; }
-  html[data-layout='implant'] .form__fields { row-gap: 18px; }
+  html:is([data-layout='implant'], [data-layout='clinic']) .form__fields { row-gap: 18px; }
 }
 @media (min-width: 961px) and (max-height: 700px) {
-  html[data-layout='implant'] .section__head { margin-bottom: 18px; }
-  html[data-layout='implant'] .section__title { font-size: clamp(1.9rem, 2.9vw, 2.4rem); }
+  html:is([data-layout='implant'], [data-layout='clinic']) .section__head { margin-bottom: 18px; }
+  html:is([data-layout='implant'], [data-layout='clinic']) .section__title { font-size: clamp(1.9rem, 2.9vw, 2.4rem); }
   html[data-layout='implant'] .tline { margin-top: 22px; }
   html[data-look='night'] .doctor__photo { aspect-ratio: 1 / 0.74; margin-bottom: 12px; }
   .booking--first .first { padding-block: 18px; }
   .booking--first .first .form { padding: 18px 28px; }
-  html[data-layout='implant'] .form__fields { row-gap: 12px; }
+  html:is([data-layout='implant'], [data-layout='clinic']) .form__fields { row-gap: 12px; }
+}
+@media (min-width: 961px) and (max-height: 860px) {
+  html[data-layout='clinic'] .doctor__photo { width: min(100%, 150px); margin-bottom: 14px; }
+  html[data-layout='clinic'] .doctors__filter { margin-bottom: 16px; }
+  html[data-layout='clinic'] .booking .form { padding: 32px 36px; }
+  html[data-layout='clinic'] .booking .net { margin-top: 18px; }
+  html[data-layout='clinic'] .booking .contacts { margin-top: 16px; }
+  html[data-layout='clinic'] .booking .map { margin-top: 18px; height: clamp(120px, calc(100vh - 620px), 200px); }
+}
+@media (min-width: 961px) and (max-height: 700px) {
+  html[data-layout='clinic'] .doctor { padding-block: 16px; }
+  html[data-layout='clinic'] .doctor__photo { width: min(100%, 124px); margin-bottom: 10px; }
+  html[data-layout='clinic'] .dir__btn { min-height: 0; height: 54px; padding-block: 3px; }
+  html[data-layout='clinic'] .svc__head { padding-block: 8px; }
+  html[data-layout='clinic'] .svc .price { min-height: 58px; padding-block: 8px; }
+  html[data-layout='clinic'] .booking .section__title { font-size: clamp(1.7rem, 2.5vw, 2.1rem); }
+  html[data-layout='clinic'] .booking .form { padding: 22px 32px; }
 }

@@ -3087,10 +3087,8 @@ html[data-layout='implant'] .contacts .link { display: inline-flex; align-items:
   html[data-layout='implant'] .credit__nums { order: 0; }
 }
 @media (max-width: 700px) {
-  /* первый экран: зуб меньше — заголовок и кнопки видны сразу */
-  html[data-look='night'] .tooth { width: min(44vw, 178px); }
+  /* первый экран: зуб крупный (просьба пользователя 26.12.2026, не уменьшать), остальное плотнее */
   html[data-look='night'] .hero__inner { gap: 14px; }
-  html[data-look='night'] .tooth--scan .tooth__hint { display: none; }
   html[data-look='night'] .hero__title { font-size: clamp(1.9rem, 8.6vw, 2.5rem); }
   html[data-look='night'] .hero__lead { margin-top: 12px; line-height: 1.5; }
   html[data-look='night'] .hero__actions { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

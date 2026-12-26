@@ -9,6 +9,8 @@
     const m = location.search.match(/[?&]for=([\w-]+)/);
     return (m && (window.SMILED_CLIENTS || {})[m[1].toLowerCase()]) || null;
   })();
+  // без личной ссылки (?for=…) демо не показываем
+  if (!CLIENT) { root.classList.remove('boot'); root.classList.add('closed'); return; }
   if (CLIENT) {
     if (CLIENT.branches) { FALLBACK.branches = CLIENT.branches; if (CFG.sheets) delete CFG.sheets.branches; }
     if (CLIENT.whatsapp) CFG.whatsapp = CLIENT.whatsapp;
@@ -1712,8 +1714,8 @@
     // название
     const name = demo.name.trim();
     brandEls.forEach((el, i) => { if (name) el.textContent = name; else el.innerHTML = brandHTML[i]; });
-    document.querySelectorAll('[data-brand-plain]').forEach((el) => { el.textContent = name || 'SmilED'; });
-    document.querySelectorAll('[data-brand-label]').forEach((el) => el.setAttribute('aria-label', name || 'SmilED'));
+    document.querySelectorAll('[data-brand-plain]').forEach((el) => { el.textContent = name || ''; });
+    document.querySelectorAll('[data-brand-label]').forEach((el) => el.setAttribute('aria-label', name || ''));
     document.querySelectorAll('.logo').forEach((el) => el.classList.toggle('logo--custom', !!name));
     document.querySelectorAll('.logo__letter').forEach((el) => { el.textContent = name ? name.charAt(0).toUpperCase() : ''; });
     document.title = name ? `${name} — стоматология, Астана` : baseTitle;
@@ -1767,7 +1769,7 @@
     panel.innerHTML = `
       <div class="demo__head"><b>Сайт под клинику</b><button type="button" class="demo__close" aria-label="Закрыть">×</button></div>
       <label class="demo__label" for="demoName">Название клиники</label>
-      <input class="demo__input" id="demoName" type="text" maxlength="22" placeholder="SmilED" autocomplete="off" />
+      <input class="demo__input" id="demoName" type="text" maxlength="22" placeholder="Название" autocomplete="off" />
       <p class="demo__label">Стиль</p>
       <div class="demo__row">${Object.entries(THEMES).map(([k, t]) => `<button type="button" class="demo__theme" data-theme-btn="${k}"><i style="background:${t.bg};box-shadow:inset 0 0 0 8px ${t.bg}, inset 0 0 0 20px ${t.accent}"></i>${t.label}</button>`).join('')}</div>
       <p class="demo__label">Цвет</p>
@@ -2483,6 +2485,9 @@
 
   /* ---------- Заставка личной страницы: зуб с аурой → улетает в логотип шапки ---------- */
   if (CLIENT && !reduceMotion && document.body.animate) runIntro();
+  // клиника подставлена, заставка уже сверху — теперь страницу можно показать
+  root.classList.remove('boot');
+  root.style.background = '';
   function runIntro() {
     const hLogo = $('.header .logo');
     if (!hLogo) { document.dispatchEvent(new Event('intro:done')); return; }
